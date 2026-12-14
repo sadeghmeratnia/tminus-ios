@@ -72,6 +72,11 @@ public actor DataCache {
     private let keyCompactionThreshold: Int
     /// Prevents queuing overlapping compaction sweeps.
     private var isSweepScheduled = false
+    /// Key count that triggers the next opportunistic sweep; raised after each sweep so a full
+    /// cache of live entries isn't rescanned on every `set`.
+    private var nextSweepKeyCount: Int
+    /// Completed sweeps, exposed to tests.
+    private(set) var sweepCount = 0
     /// Injectable so tests can control expiry.
     private let now: @Sendable () -> Date
 
@@ -82,6 +87,7 @@ public actor DataCache {
                 now: @escaping @Sendable () -> Date = Date.init) {
         self.ttl = ttl
         self.keyCompactionThreshold = max(1, keyCompactionThreshold)
+        self.nextSweepKeyCount = max(1, keyCompactionThreshold)
         self.now = now
         cache.countLimit = max(1, countLimit)
         cache.totalCostLimit = max(1, totalCostByteLimit)
@@ -126,7 +132,7 @@ public actor DataCache {
 
     /// Opportunistic sweep of expired entries, run as a separate task so `set` doesn't wait for it.
     private func sweepIfNeeded() {
-        guard knownKeys.count >= keyCompactionThreshold, isSweepScheduled == false else { return }
+        guard knownKeys.count >= nextSweepKeyCount, isSweepScheduled == false else { return }
         isSweepScheduled = true
         Task { [weak self] in
             await self?.performScheduledSweep()
@@ -139,12 +145,14 @@ public actor DataCache {
     }
 
     private func sweep() {
+        sweepCount += 1
         for key in knownKeys {
             guard let metadata = cache.object(forKey: key as NSString)?.metadata, isStale(metadata) else { continue }
             cache.removeObject(forKey: key as NSString)
         }
         // Also drops keys `NSCache` evicted on its own.
         knownKeys = Set(knownKeys.filter { cache.object(forKey: $0 as NSString) != nil })
+        nextSweepKeyCount = knownKeys.count + keyCompactionThreshold
     }
 }
 

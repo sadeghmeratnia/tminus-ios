@@ -108,4 +108,18 @@ enum DataCacheTests {
 
         #expect(staleEvicted)
     }
+
+    @Test("A cache full of live entries doesn't re-sweep on every set")
+    static func liveEntriesDoNotRetriggerSweepsOnEverySet() async throws {
+        let cache = DataCache(ttl: 600, keyCompactionThreshold: 10)
+
+        for index in 0 ..< 25 {
+            await cache.set(Data("v".utf8), for: "key-\(index)")
+            try await Task.sleep(for: .milliseconds(5))
+        }
+        try await Task.sleep(for: .milliseconds(100))
+
+        // Keys cross 10 once and 20 once; a per-set trigger would sweep ~15 times.
+        #expect(await cache.sweepCount <= 2)
+    }
 }
