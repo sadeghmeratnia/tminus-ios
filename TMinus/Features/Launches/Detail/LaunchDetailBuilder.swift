@@ -18,8 +18,7 @@ final class LaunchDetailBuilder: LaunchDetailBuilding {
     private let fetchRelatedNewsUseCase: FetchRelatedNewsUseCase
 
     init(fetchLaunchDetailUseCase: FetchLaunchDetailUseCase,
-         fetchRelatedNewsUseCase: FetchRelatedNewsUseCase)
-    {
+         fetchRelatedNewsUseCase: FetchRelatedNewsUseCase) {
         self.fetchLaunchDetailUseCase = fetchLaunchDetailUseCase
         self.fetchRelatedNewsUseCase = fetchRelatedNewsUseCase
     }

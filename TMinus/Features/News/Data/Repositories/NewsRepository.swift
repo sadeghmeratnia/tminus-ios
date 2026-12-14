@@ -7,12 +7,12 @@
 
 import Foundation
 import OSLog
+import TMCache
+import TMNetworking
 
 // MARK: - NewsRepository
 
-/// See `LaunchRepository`'s doc comment for the full rationale shared by both features: how this
-/// repository's `localDataSource` cache relates to `URLSessionNetworkClient`'s `DataCache`
-/// underneath it, and why a `.useCache` hit never triggers a background refresh.
+/// Cache-first repository over the remote and local data sources.
 final class NewsRepository: NewsRepositoryProtocol, Sendable {
     private static let logger = Logger(
         subsystem: Bundle.main.bundleIdentifier ?? "app",
@@ -21,9 +21,7 @@ final class NewsRepository: NewsRepositoryProtocol, Sendable {
 
     private let remoteDataSource: NewsRemoteDataSource
     private let localDataSource: NewsLocalDataSource
-    /// See `LaunchRepository`'s equivalent, guards against a slower-resolving fetch (e.g. an
-    /// auto-triggered `.useCache` load) clobbering a faster, later-issued one's already-persisted
-    /// page (e.g. a user-initiated pull-to-refresh racing it).
+    /// Drops a slower fetch's write if a later-issued fetch already persisted.
     private let articlesPersistSequencer = PersistSequencer()
 
     init(remoteDataSource: NewsRemoteDataSource, localDataSource: NewsLocalDataSource) {
@@ -67,10 +65,7 @@ final class NewsRepository: NewsRepositoryProtocol, Sendable {
             } catch is CancellationError {
                 throw CancellationError()
             } catch {
-                // As in `CachedFetchCoordinator`: a failing *initial* cache read must not abort
-                // the whole fetch, it's no worse than a cache miss, so this falls through to the
-                // remote fetch below instead of surfacing a persistence error as if it were a
-                // network one.
+                // A failed initial cache read is treated as a miss.
                 Self.logger.error(
                     "Failed to read cached news article \(id, privacy: .public): \(String(describing: error), privacy: .public)"
                 )
@@ -87,31 +82,16 @@ final class NewsRepository: NewsRepositoryProtocol, Sendable {
         } catch is CancellationError {
             throw CancellationError()
         } catch {
-            // Falls back to stale cache for *any* failure, a transport error, a server error, or
-            // the `.decodingFailed` thrown above for an unmappable article, when the caller
-            // allows cache use. Previously `.decodingFailed` short-circuited straight past this
-            // fallback via its own catch clause, so a malformed-but-otherwise-fine response could
-            // hard-fail the screen even with a perfectly good stale article sitting in the cache.
-            // Only consulted when `fetchPolicy == .useCache`, a `.networkOnly` refresh must
-            // reflect real network state instead of silently re-serving old data. See
-            // `LaunchRepository.fetchLaunchDetail` for the identical rationale (and the bug this
-            // guard specifically prevents: without it, every failed refresh after a first
-            // successful load would silently look like it succeeded).
+            // Falls back to stale cache on any failure, but only for `.useCache`; `.networkOnly` must surface real errors.
             if fetchPolicy == .useCache,
-               let stale = try? await localDataSource.fetchArticleDetail(id: id, maxAge: nil)
-            {
+               let stale = try? await localDataSource.fetchArticleDetail(id: id, maxAge: nil) {
                 return stale
             }
-            // `error` may already be a `NetworkFeatureError` (e.g. `.decodingFailed` thrown just
-            // above), `NetworkFeatureError.map` only classifies plain `NetworkError`/unknown
-            // errors, so re-running an already-typed one through it would misclassify it as
-            // `.unknown` instead of preserving its real case.
+            // Already-typed errors keep their case; mapping again would turn them into `.unknown`.
             throw (error as? NetworkFeatureError) ?? NetworkFeatureError.map(error)
         }
 
-        // The fetch already succeeded, a persistence failure here must not discard the
-        // in-hand article or be mistaken for a network error by the caller. Best-effort cache
-        // write only; log and move on.
+        // The cache write is best-effort; a persistence failure must not discard the fetched article.
         do {
             try await localDataSource.save(article, fetchedAt: Date())
         } catch is CancellationError {
@@ -160,8 +140,6 @@ private extension NewsRepository {
         )
     }
 
-    /// See `LaunchRepository.hasFreshDataIgnoringSearch`, identical rationale, mirrored here for
-    /// `NewsListQuery`/`NewsArticle`.
     static func hasFreshDataIgnoringSearch(
         query: NewsListQuery,
         fetch: @escaping (_ unfiltered: NewsListQuery, _ maxAge: TimeInterval?) async throws -> [NewsArticle]

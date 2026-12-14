@@ -6,12 +6,11 @@
 //
 
 import Foundation
+import TMNetworking
 
 // MARK: - NewsResponseDTO
 
-/// See `PagedResponseDTO`, the pagination envelope itself (including the "one malformed
-/// article must not fail the whole page" behavior) lives there; this is just the
-/// `NewsArticleDTO`-specialized name callers use.
+/// Paged response specialized for articles.
 typealias NewsResponseDTO = PagedResponseDTO<NewsArticleDTO>
 
 // MARK: - NewsArticleDTO
@@ -46,8 +45,7 @@ struct NewsArticleDTO: Decodable {
         imageURL = try container.decodeIfPresent(String.self, forKey: .imageURL)
         newsSite = try container.decode(String.self, forKey: .newsSite)
         publishedAt = try container.decode(Date.self, forKey: .publishedAt)
-        // One malformed related-launch reference (e.g. missing `launch_id`) must not fail
-        // decoding of the whole article, see `LossyDecodableArray`.
+        // A malformed related-launch reference must not fail the whole article.
         let launchRefs = try container.decodeIfPresent(LossyDecodableArray<NewsArticleLaunchRefDTO>.self, forKey: .launches)
         launches = launchRefs?.elements ?? []
     }

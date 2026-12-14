@@ -6,6 +6,7 @@
 //
 
 import SwiftUI
+import TMCoordinator
 
 final class LaunchesCoordinator: StackCoordinator<LaunchesDestination>, CoordinatorProtocol {
     typealias RootView = LaunchesRootView
@@ -14,8 +15,7 @@ final class LaunchesCoordinator: StackCoordinator<LaunchesDestination>, Coordina
     private let launchDetailBuilder: LaunchDetailBuilding
 
     init(launchListBuilder: LaunchListBuilding,
-         launchDetailBuilder: LaunchDetailBuilding)
-    {
+         launchDetailBuilder: LaunchDetailBuilding) {
         self.launchListBuilder = launchListBuilder
         self.launchDetailBuilder = launchDetailBuilder
     }

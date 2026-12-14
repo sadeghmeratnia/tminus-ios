@@ -9,13 +9,7 @@ import Foundation
 
 // MARK: - ListLoadGenerations
 
-/// Per-`ListLoadKind` pair of `LoadGeneration` counters guarding a paginated list screen's state
-/// against a response from a superseded load clobbering it, even if task cancellation ever fails
-/// to prevent that response from arriving. A single shared counter can't be used here the way
-/// detail screens use `LoadGeneration` directly: `.fresh` and `.loadMore` loads are allowed to
-/// run concurrently without cancelling each other (see `ListLoadKind.cancels`), so each needs
-/// its own counter, starting a `.fresh` load invalidates both (mirroring that it cancels both
-/// kinds of task), while starting a `.loadMore` load only invalidates other load-mores.
+/// Separate generation counters per load kind; a fresh load invalidates both, a load-more only other load-mores.
 struct ListLoadGenerations: Equatable, Sendable {
     private var fresh: LoadGeneration
     private var loadMore: LoadGeneration
@@ -25,9 +19,7 @@ struct ListLoadGenerations: Equatable, Sendable {
         self.loadMore = loadMore
     }
 
-    /// Returns the next generations, plus the raw value in-flight work should be tagged with,
-    /// callers store the returned `ListLoadGenerations` in their state and pass `value` to the
-    /// effect.
+    /// Returns the next generations and the raw value to tag in-flight work with.
     func advancing(for kind: ListLoadKind) -> (next: ListLoadGenerations, value: Int) {
         switch kind {
         case .fresh:
@@ -40,8 +32,7 @@ struct ListLoadGenerations: Equatable, Sendable {
         }
     }
 
-    /// Whether a response of the given `kind` tagged with `value` still belongs to the current
-    /// generation for that kind.
+    /// Whether a response of `kind` tagged with `value` is still current.
     func matches(_ value: Int, for kind: ListLoadKind) -> Bool {
         switch kind {
         case .fresh:

@@ -6,13 +6,11 @@
 //
 
 import Foundation
+import TMNetworking
 
 // MARK: - NewsRepositoryProtocol
 
-/// Refines `RelatedNewsProviding` (declared in `Core`, not owned by either feature) rather than
-/// redeclaring `fetchRelatedArticles` itself, this file has no dependency on Launches, and
-/// `fetchRelatedArticles`'s requirement, plus its `.useCache`-defaulting convenience overload,
-/// both come from that shared protocol instead of being duplicated here.
+/// Refines `RelatedNewsProviding` so this file doesn't depend on Launches.
 protocol NewsRepositoryProtocol: RelatedNewsProviding {
     func fetchArticles(query: NewsListQuery) async throws -> PagedResult<NewsArticle>
     func fetchArticleDetail(id: String, fetchPolicy: FetchPolicy) async throws -> NewsArticle
@@ -29,8 +27,7 @@ struct NewsListQuery: Equatable, Sendable {
     init(page: Int = 1,
          limit: Int = ListPageSize.default,
          searchText: String? = nil,
-         fetchPolicy: FetchPolicy = .useCache)
-    {
+         fetchPolicy: FetchPolicy = .useCache) {
         self.page = page
         self.limit = limit
         self.searchText = searchText?.trimmingCharacters(in: .whitespacesAndNewlines)

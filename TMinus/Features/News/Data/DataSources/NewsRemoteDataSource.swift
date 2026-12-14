@@ -6,6 +6,7 @@
 //
 
 import Foundation
+import TMNetworking
 
 // MARK: - NewsRemoteDataSource
 

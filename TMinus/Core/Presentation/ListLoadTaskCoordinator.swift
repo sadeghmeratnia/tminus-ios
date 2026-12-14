@@ -9,10 +9,7 @@ import Foundation
 
 // MARK: - TaskCancellationKind
 
-/// Identifies a ViewModel task and the other tasks it supersedes.
-///
-/// This is `Sendable` because `TaskCoordinator` reads its task dictionary from `deinit`, outside
-/// the main actor's isolation.
+/// Identifies a ViewModel task and the tasks it supersedes; `Sendable` because `deinit` reads it off the main actor.
 protocol TaskCancellationKind: Hashable, Sendable {
     /// Tasks to cancel before starting this one. This usually includes `self`.
     var cancels: Set<Self> { get }
@@ -35,8 +32,7 @@ final class TaskCoordinator<Kind: TaskCancellationKind> {
     @discardableResult
     func start<Owner: AnyObject>(_ kind: Kind,
                                  owner: Owner,
-                                 operation: @escaping @MainActor (Owner) async -> Void) -> Task<Void, Never>
-    {
+                                 operation: @escaping @MainActor (Owner) async -> Void) -> Task<Void, Never> {
         kind.cancels.forEach {
             tasks[$0]?.task.cancel()
             tasks[$0] = nil
@@ -55,8 +51,7 @@ final class TaskCoordinator<Kind: TaskCancellationKind> {
         return task
     }
 
-    /// Cancels all tracked work, usually when the owning view disappears. Generation checks keep
-    /// late responses from updating state even if a shared network request continues running.
+    /// Cancels all tracked work, usually when the owning view disappears.
     func cancelAll() {
         tasks.values.forEach { $0.task.cancel() }
         tasks.removeAll()

@@ -6,6 +6,7 @@
 //
 
 import Foundation
+import TMNetworking
 
 // MARK: - NewsListAction
 
@@ -18,17 +19,15 @@ enum NewsListAction: Sendable {
     case loadMore
     case retryLoadMore
     case loadResponse(
-        searchText: String,
-        previousArticles: [NewsArticle],
-        page: PagedResult<NewsArticle>,
-        kind: ListLoadKind,
-        errorPresentation: LoadPresentationKind,
-        errorMessage: String?,
-        generation: Int
-    )
-    /// See `LaunchListAction.cancelled`, sent when the ViewModel cancels in-flight work rather
-    /// than a load ever resolving, so `phase` doesn't get stuck at whatever `.loading` case
-    /// started it.
+            searchText: String,
+            previousArticles: [NewsArticle],
+            page: PagedResult<NewsArticle>,
+            kind: ListLoadKind,
+            errorPresentation: LoadPresentationKind,
+            errorMessage: String?,
+            generation: Int
+         )
+    /// Sent when the ViewModel cancels in-flight work so `phase` isn't stuck at `.loading`.
     case cancelled
 }
 
@@ -36,155 +35,37 @@ enum NewsListAction: Sendable {
 
 enum NewsListEffect: Sendable {
     case load(
-        searchText: String,
-        page: Int,
-        previousArticles: [NewsArticle],
-        fetchPolicy: FetchPolicy,
-        kind: ListLoadKind,
-        errorPresentation: LoadPresentationKind,
-        generation: Int
-    )
+            searchText: String,
+            page: Int,
+            previousArticles: [NewsArticle],
+            fetchPolicy: FetchPolicy,
+            kind: ListLoadKind,
+            errorPresentation: LoadPresentationKind,
+            generation: Int
+         )
 }
 
 // MARK: - NewsListReducer
 
 enum NewsListReducer {
-    static func reduce(state: NewsListState,
-                       action: NewsListAction) -> (state: NewsListState, effect: NewsListEffect?)
-    {
+    typealias Output = (state: NewsListState, effect: NewsListEffect?)
+
+    static func reduce(state: NewsListState, action: NewsListAction) -> Output {
         switch action {
         case .appear:
-            // Defense in depth, mirroring `LaunchListReducer.appear`, today the ViewModel's
-            // `hasAppeared` flag is the only thing preventing a second `.appear` from wiping a
-            // fully-loaded list back to `.loading(.initial)`; guarding on phase here makes that
-            // idempotency a property of the reducer itself, not just of one call site.
-            guard case .idle = state.phase else {
-                return (state, nil)
-            }
-            let (nextState, generation) = state.startingInitialLoad()
-            return (
-                nextState,
-                loadEffect(
-                    searchText: state.searchText,
-                    page: 1,
-                    previousArticles: [],
-                    fetchPolicy: .useCache,
-                    kind: .fresh,
-                    errorPresentation: .initial,
-                    generation: generation
-                )
-            )
-
+            appear(state)
         case .retry:
-            // See `LaunchListReducer`'s equivalent, meaningful from the full-screen error state
-            // OR a genuinely-empty loaded state (e.g. a zero-result search), since
-            // `ListScreenScaffold` surfaces the same retry button on both `.error` and `.empty`.
-            guard state.articles.isEmpty else {
-                return (state, nil)
-            }
-            switch state.phase {
-            case .error, .loaded:
-                break
-            case .idle, .loading:
-                return (state, nil)
-            }
-            let (nextState, generation) = state.startingInitialLoad()
-            return (
-                nextState,
-                loadEffect(
-                    searchText: state.searchText,
-                    page: 1,
-                    previousArticles: [],
-                    fetchPolicy: .useCache,
-                    kind: .fresh,
-                    errorPresentation: .initial,
-                    generation: generation
-                )
-            )
-
+            retry(state)
         case .refresh:
-            // See `LaunchListReducer`'s equivalent, only meaningful once there's content to
-            // refresh, and excludes an already-in-flight refresh so a second pull-to-refresh
-            // can't start an overlapping load.
-            guard state.articles.isEmpty == false, state.phase != .loading(.refresh) else {
-                return (state, nil)
-            }
-            let (nextState, generation) = state.startingRefresh()
-            return (
-                nextState,
-                loadEffect(
-                    searchText: state.searchText,
-                    page: 1,
-                    previousArticles: state.articles,
-                    fetchPolicy: .networkOnly,
-                    kind: .fresh,
-                    errorPresentation: .refresh,
-                    generation: generation
-                )
-            )
-
+            refresh(state)
         case let .searchTextChanged(text):
-            return (state.updatingSearchText(text), nil)
-
+            (state.updatingSearchText(text), nil)
         case let .search(text):
-            let (nextState, generation) = state.startingSearch(text)
-            return (
-                nextState,
-                loadEffect(
-                    searchText: text,
-                    page: 1,
-                    previousArticles: [],
-                    fetchPolicy: .useCache,
-                    kind: .fresh,
-                    errorPresentation: .initial,
-                    generation: generation
-                )
-            )
-
-        case .retryLoadMore:
-            guard case .loaded = state.phase,
-                  let nextPage = state.pagination.retryLoadMorePage
-            else {
-                return (state, nil)
-            }
-            let (nextState, generation) = state.startingLoadMore()
-            return (
-                nextState,
-                loadEffect(
-                    searchText: state.searchText,
-                    page: nextPage,
-                    previousArticles: state.articles,
-                    fetchPolicy: .networkOnly,
-                    kind: .loadMore,
-                    errorPresentation: .refresh,
-                    generation: generation
-                )
-            )
-
-        case .loadMore:
-            guard case .loaded = state.phase,
-                  state.pagination.loadMoreError == nil,
-                  let nextPage = state.pagination.nextPage,
-                  state.articles.isEmpty == false
-            else {
-                return (state, nil)
-            }
-            let (nextState, generation) = state.startingLoadMore()
-            return (
-                nextState,
-                loadEffect(
-                    searchText: state.searchText,
-                    page: nextPage,
-                    previousArticles: state.articles,
-                    fetchPolicy: .networkOnly,
-                    kind: .loadMore,
-                    errorPresentation: .refresh,
-                    generation: generation
-                )
-            )
-
+            search(text, state: state)
+        case .loadMore, .retryLoadMore:
+            loadMore(state, isRetry: action.isRetryLoadMore)
         case let .loadResponse(searchText, previousArticles, page, kind, errorPresentation, errorMessage, generation):
-            return (
+            (
                 state.applyingLoadResponse(
                     searchText: searchText,
                     previousArticles: previousArticles,
@@ -196,45 +77,119 @@ enum NewsListReducer {
                 ),
                 nil
             )
-
         case .cancelled:
-            switch state.phase {
-            case .loading(.initial), .loading(.refresh):
-                // Also advances the `.fresh` generation, see `LaunchListReducer.cancelled` for
-                // why: a task that doesn't observe cancellation in time (e.g. coalesced onto
-                // another caller's in-flight `.useCache` fetch) can still call
-                // `send(.loadResponse(...))` later, and without bumping the generation here that
-                // response would pass `applyingLoadResponse`'s guard and resurrect stale state
-                // after this reducer already moved on.
-                let (nextGenerations, _) = state.loadGenerations.advancing(for: .fresh)
-                let phase: ListPhase = state.phase == .loading(.initial) ? .idle : .loaded
-                return (state.with(phase: phase, loadGenerations: nextGenerations), nil)
-            case .loading(.loadMore):
-                let (nextGenerations, _) = state.loadGenerations.advancing(for: .loadMore)
-                return (state.with(phase: .loaded, loadGenerations: nextGenerations), nil)
-            case .idle, .loaded, .error:
-                return (state, nil)
-            }
+            cancelled(state)
+        }
+    }
+}
+
+// MARK: - Handlers
+
+private extension NewsListReducer {
+    static func appear(_ state: NewsListState) -> Output {
+        // Makes a repeated `.appear` idempotent.
+        guard case .idle = state.phase else { return (state, nil) }
+        return startingInitialLoad(state)
+    }
+
+    static func retry(_ state: NewsListState) -> Output {
+        // Retry applies to both `.error` and an empty loaded state.
+        guard state.articles.isEmpty else { return (state, nil) }
+        switch state.phase {
+        case .error, .loaded:
+            return startingInitialLoad(state)
+        case .idle, .loading:
+            return (state, nil)
         }
     }
 
-    private static func loadEffect(searchText: String,
-                                   page: Int,
-                                   previousArticles: [NewsArticle],
-                                   fetchPolicy: FetchPolicy,
-                                   kind: ListLoadKind,
-                                   errorPresentation: LoadPresentationKind,
-                                   generation: Int) -> NewsListEffect
-    {
+    static func refresh(_ state: NewsListState) -> Output {
+        // Only when content exists and no refresh is already in flight.
+        guard state.articles.isEmpty == false, state.phase != .loading(.refresh) else { return (state, nil) }
+        let (nextState, generation) = state.startingRefresh()
+        return (
+            nextState,
+            .load(
+                searchText: state.searchText,
+                page: 1,
+                previousArticles: state.articles,
+                fetchPolicy: .networkOnly,
+                kind: .fresh,
+                errorPresentation: .refresh,
+                generation: generation
+            )
+        )
+    }
+
+    static func search(_ text: String, state: NewsListState) -> Output {
+        let (nextState, generation) = state.startingSearch(text)
+        return (nextState, freshLoad(searchText: text, generation: generation))
+    }
+
+    static func loadMore(_ state: NewsListState, isRetry: Bool) -> Output {
+        guard case .loaded = state.phase else { return (state, nil) }
+        let nextPage: Int?
+        if isRetry {
+            nextPage = state.pagination.retryLoadMorePage
+        } else if state.articles.isEmpty == false, state.pagination.loadMoreError == nil {
+            nextPage = state.pagination.nextPage
+        } else {
+            nextPage = nil
+        }
+        guard let nextPage else { return (state, nil) }
+        let (nextState, generation) = state.startingLoadMore()
+        return (
+            nextState,
+            .load(
+                searchText: state.searchText,
+                page: nextPage,
+                previousArticles: state.articles,
+                fetchPolicy: .networkOnly,
+                kind: .loadMore,
+                errorPresentation: .refresh,
+                generation: generation
+            )
+        )
+    }
+
+    static func cancelled(_ state: NewsListState) -> Output {
+        switch state.phase {
+        case .loading(.initial), .loading(.refresh):
+            // Bumps the `.fresh` generation so a late response can't resurrect stale state.
+            let (nextGenerations, _) = state.loadGenerations.advancing(for: .fresh)
+            let phase: ListPhase = state.phase == .loading(.initial) ? .idle : .loaded
+            return (state.with(phase: phase, loadGenerations: nextGenerations), nil)
+        case .loading(.loadMore):
+            let (nextGenerations, _) = state.loadGenerations.advancing(for: .loadMore)
+            return (state.with(phase: .loaded, loadGenerations: nextGenerations), nil)
+        case .idle, .loaded, .error:
+            return (state, nil)
+        }
+    }
+
+    static func startingInitialLoad(_ state: NewsListState) -> Output {
+        let (nextState, generation) = state.startingInitialLoad()
+        return (nextState, freshLoad(searchText: state.searchText, generation: generation))
+    }
+
+    /// A first-page load that replaces the list and may use the cache.
+    static func freshLoad(searchText: String, generation: Int) -> NewsListEffect {
         .load(
             searchText: searchText,
-            page: page,
-            previousArticles: previousArticles,
-            fetchPolicy: fetchPolicy,
-            kind: kind,
-            errorPresentation: errorPresentation,
+            page: 1,
+            previousArticles: [],
+            fetchPolicy: .useCache,
+            kind: .fresh,
+            errorPresentation: .initial,
             generation: generation
         )
+    }
+}
+
+private extension NewsListAction {
+    var isRetryLoadMore: Bool {
+        if case .retryLoadMore = self { return true }
+        return false
     }
 }
 

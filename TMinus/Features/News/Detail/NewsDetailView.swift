@@ -6,11 +6,12 @@
 //
 
 import SwiftUI
+import TMLocalization
 
 // MARK: - NewsDetailView
 
 struct NewsDetailView<VM: NewsDetailViewModelProtocol>: View {
-    @ObservedObject var viewModel: VM
+    let viewModel: VM
 
     private var state: NewsDetailState {
         viewModel.state
@@ -24,10 +25,7 @@ struct NewsDetailView<VM: NewsDetailViewModelProtocol>: View {
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
 
             case .loaded:
-                // See `LaunchDetailView`'s equivalent, `NewsDetailReducer`/`NewsDetailState`
-                // only ever set `phase = .loaded` together with a non-nil `article`, so the
-                // `else` below is unreachable today, kept as defense-in-depth rather than a
-                // force-unwrap.
+                // Unreachable by construction; avoids a force-unwrap.
                 if let article = state.article {
                     detailContent(for: article)
                 } else {
@@ -93,8 +91,7 @@ struct NewsDetailView<VM: NewsDetailViewModelProtocol>: View {
             .foregroundStyle(.secondary)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        // Merges title + site + published-date into one VoiceOver stop instead of three separate
-        // swipes, matches `LaunchDetailView`'s equivalent metadata rows.
+        // Merges title, site and date into one VoiceOver stop.
         .accessibilityElement(children: .combine)
     }
 

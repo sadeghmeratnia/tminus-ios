@@ -6,6 +6,9 @@
 //
 
 import SwiftUI
+import TMCache
+import TMCoordinator
+import TMNetworking
 
 @MainActor
 final class AppCoordinator: CoordinatorProtocol {
@@ -13,17 +16,10 @@ final class AppCoordinator: CoordinatorProtocol {
 
     private let newsCoordinator: NewsCoordinator
     private let launchesCoordinator: LaunchesCoordinator
-    /// Constructed once, here, rather than inside `rootView()`, a `NetworkImageDataLoader`
-    /// allocated fresh on every `rootView()` call would give `.environment(\.imageDataLoader, ...)`
-    /// a new identity on every call, which is harmless today only because nothing currently
-    /// triggers a second call while `.ready`, not because a fresh instance is actually needed.
+    /// Built once so the image loader keeps a stable identity.
     private let imageDataLoader: NetworkImageDataLoader
 
-    /// Built explicitly, in order, rather than via `lazy var`s that reference one another,
-    /// Launches needs News's shared repository (for its related-articles section), so News is
-    /// built first and its repository handed to Launches as a constructor argument. That
-    /// dependency is a plain step here instead of something the compiler has to resolve for us
-    /// via lazy-property evaluation order.
+    /// Built in order because Launches needs News's repository.
     init(container: AppContainer) {
         imageDataLoader = NetworkImageDataLoader(networkClient: container.imageNetworkClient)
 
@@ -54,10 +50,7 @@ final class AppCoordinator: CoordinatorProtocol {
 }
 
 extension AppCoordinator {
-    /// Applied once at the root so every `RemoteImagePhaseView` in the hierarchy loads through
-    /// the app's own `NetworkClientProtocol` (and therefore `DataCache`) instead of the
-    /// preview/test-only `URLSession.shared` fallback `EnvironmentValues.imageDataLoader`
-    /// defaults to.
+    /// Applied once at the root so all image views load through the app's cached network client.
     func rootView() -> some View {
         makeRootView()
             .environment(\.imageDataLoader, imageDataLoader)

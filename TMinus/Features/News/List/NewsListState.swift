@@ -6,6 +6,7 @@
 //
 
 import Foundation
+import TMExtensions
 
 // MARK: - NewsListState
 
@@ -20,8 +21,7 @@ struct NewsListState: Equatable, Sendable {
          searchText: String,
          pagination: ListPagination,
          phase: ListPhase,
-         loadGenerations: ListLoadGenerations = ListLoadGenerations())
-    {
+         loadGenerations: ListLoadGenerations = ListLoadGenerations()) {
         self.articles = articles
         self.searchText = searchText
         self.pagination = pagination
@@ -40,8 +40,7 @@ struct NewsListState: Equatable, Sendable {
               searchText: String? = nil,
               pagination: ListPagination? = nil,
               phase: ListPhase? = nil,
-              loadGenerations: ListLoadGenerations? = nil) -> NewsListState
-    {
+              loadGenerations: ListLoadGenerations? = nil) -> NewsListState {
         NewsListState(
             articles: articles ?? self.articles,
             searchText: searchText ?? self.searchText,
@@ -51,8 +50,6 @@ struct NewsListState: Equatable, Sendable {
         )
     }
 
-    /// See `LaunchListState`'s equivalent methods, same generation-guard rationale, shared via
-    /// `ListLoadGenerations` rather than reimplemented per feature.
     func startingInitialLoad() -> (state: NewsListState, generation: Int) {
         let (next, value) = loadGenerations.advancing(for: .fresh)
         return (with(articles: [], pagination: .initial, phase: .loading(.initial), loadGenerations: next), value)
@@ -74,8 +71,7 @@ struct NewsListState: Equatable, Sendable {
         )
     }
 
-    /// See `LaunchListState`'s equivalent, also clears a stale `loadMoreError` so the load-more
-    /// footer doesn't keep showing a pre-edit failure for the whole debounce window.
+    /// Also clears a stale `loadMoreError`.
     func updatingSearchText(_ text: String) -> NewsListState {
         with(searchText: text, pagination: pagination.clearingLoadMoreError())
     }
@@ -88,14 +84,15 @@ struct NewsListState: Equatable, Sendable {
         )
     }
 
+    // Mirrors the `.loadResponse` action payload.
+    // swiftlint:disable:next function_parameter_count
     func applyingLoadResponse(searchText: String,
                               previousArticles: [NewsArticle],
                               page: PagedResult<NewsArticle>,
                               kind: ListLoadKind,
                               errorPresentation: LoadPresentationKind,
                               errorMessage: String?,
-                              generation: Int) -> NewsListState
-    {
+                              generation: Int) -> NewsListState {
         guard searchText == self.searchText, loadGenerations.matches(generation, for: kind) else { return self }
 
         if let errorMessage {
@@ -107,8 +104,7 @@ struct NewsListState: Equatable, Sendable {
                 )
             }
 
-            // See `LaunchListState`'s equivalent, enforced here rather than trusted from the
-            // caller's `previousArticles`.
+            // Enforced here rather than trusted from the caller.
             let articlesOnError = errorPresentation == .initial ? [] : previousArticles
             return with(
                 articles: articlesOnError,

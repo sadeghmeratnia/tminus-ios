@@ -6,6 +6,7 @@
 //
 
 import SwiftUI
+import TMLocalization
 
 struct AppRootView: View {
     let launchesRootView: LaunchesRootView

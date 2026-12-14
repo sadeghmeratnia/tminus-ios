@@ -6,13 +6,11 @@
 //
 
 import SwiftUI
+import TMLocalization
 
 // MARK: - AppLaunchFailureView
 
-/// Shown in place of the app's root view when bootstrap (building the local `ModelContainer`)
-/// fails even after `TMinusApp`'s reset-and-retry fallback, so a persistent local-storage
-/// failure (full disk, sandbox/permissions issue) degrades to a recoverable screen instead of
-/// crashing the app on every launch.
+/// Shown when local storage bootstrap fails even after the reset-and-retry fallback.
 struct AppLaunchFailureView: View {
     let onRetry: () -> Void
 

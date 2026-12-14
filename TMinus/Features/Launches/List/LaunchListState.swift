@@ -6,6 +6,8 @@
 //
 
 import Foundation
+import TMExtensions
+import TMLocalization
 
 // MARK: - LaunchListMode
 
@@ -42,8 +44,7 @@ struct LaunchListState: Equatable, Sendable {
          searchText: String = "",
          pagination: ListPagination,
          phase: ListPhase,
-         loadGenerations: ListLoadGenerations = ListLoadGenerations())
-    {
+         loadGenerations: ListLoadGenerations = ListLoadGenerations()) {
         self.mode = mode
         self.launches = launches
         self.searchText = searchText
@@ -64,8 +65,7 @@ struct LaunchListState: Equatable, Sendable {
               searchText: String? = nil,
               pagination: ListPagination? = nil,
               phase: ListPhase? = nil,
-              loadGenerations: ListLoadGenerations? = nil) -> LaunchListState
-    {
+              loadGenerations: ListLoadGenerations? = nil) -> LaunchListState {
         LaunchListState(
             mode: mode ?? self.mode,
             launches: launches ?? self.launches,
@@ -76,11 +76,7 @@ struct LaunchListState: Equatable, Sendable {
         )
     }
 
-    /// Every start-of-load method advances the generation for the relevant `ListLoadKind` and
-    /// hands back the raw value the caller's effect must tag its in-flight work with, this
-    /// guards against a superseded load clobbering state, even if task cancellation ever fails
-    /// to prevent that response from arriving. Mirrors the `LoadGeneration` pattern already used
-    /// by detail screens, via the per-kind `ListLoadGenerations`.
+    /// Each start-of-load method advances the generation and returns it to tag the load.
     func startingInitialLoad() -> (state: LaunchListState, generation: Int) {
         let (next, value) = loadGenerations.advancing(for: .fresh)
         return (with(launches: [], pagination: .initial, phase: .loading(.initial), loadGenerations: next), value)
@@ -94,8 +90,7 @@ struct LaunchListState: Equatable, Sendable {
         )
     }
 
-    /// Keeps `searchText` as-is, switching tabs doesn't clear an in-progress search, it just
-    /// reloads the new tab's results filtered by whatever search is already active.
+    /// Keeps `searchText` when switching tabs.
     func startingModeChange(_ newMode: LaunchListMode) -> (state: LaunchListState, generation: Int) {
         let (next, value) = loadGenerations.advancing(for: .fresh)
         return (
@@ -104,8 +99,6 @@ struct LaunchListState: Equatable, Sendable {
         )
     }
 
-    /// See `NewsListState`'s equivalent methods, same debounced-search rationale, shared pattern
-    /// rather than reimplemented per feature.
     func startingSearch(_ text: String) -> (state: LaunchListState, generation: Int) {
         let (next, value) = loadGenerations.advancing(for: .fresh)
         return (
@@ -114,10 +107,7 @@ struct LaunchListState: Equatable, Sendable {
         )
     }
 
-    /// Also clears a stale `loadMoreError`, it belongs to the load-more footer of the
-    /// pre-edit results, and leaving it in place would show that footer error for the full
-    /// debounce window even though a fresh search (which replaces the list entirely) is about
-    /// to supersede it.
+    /// Also clears a stale `loadMoreError`.
     func updatingSearchText(_ text: String) -> LaunchListState {
         with(searchText: text, pagination: pagination.clearingLoadMoreError())
     }
@@ -130,6 +120,8 @@ struct LaunchListState: Equatable, Sendable {
         )
     }
 
+    // Mirrors the `.loadResponse` action payload.
+    // swiftlint:disable:next function_parameter_count
     func applyingLoadResponse(mode: LaunchListMode,
                               searchText: String,
                               previousLaunches: [Launch],
@@ -137,8 +129,7 @@ struct LaunchListState: Equatable, Sendable {
                               kind: ListLoadKind,
                               errorPresentation: LoadPresentationKind,
                               errorMessage: String?,
-                              generation: Int) -> LaunchListState
-    {
+                              generation: Int) -> LaunchListState {
         guard mode == self.mode,
               searchText == self.searchText,
               loadGenerations.matches(generation, for: kind)
@@ -153,9 +144,7 @@ struct LaunchListState: Equatable, Sendable {
                 )
             }
 
-            // Enforced here rather than trusted from the caller: an `.initial` failure always
-            // blanks the screen, a `.refresh` failure always preserves what was already showing
-            //, regardless of what `previousLaunches` was actually passed as.
+            // An `.initial` failure blanks the list; a `.refresh` failure keeps it.
             let launchesOnError = errorPresentation == .initial ? [] : previousLaunches
             return with(
                 launches: launchesOnError,

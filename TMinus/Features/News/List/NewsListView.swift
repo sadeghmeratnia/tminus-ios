@@ -6,11 +6,12 @@
 //
 
 import SwiftUI
+import TMLocalization
 
 // MARK: - NewsListView
 
 struct NewsListView<VM: NewsListViewModelProtocol>: View {
-    @ObservedObject var viewModel: VM
+    let viewModel: VM
     let onArticleSelected: (String) -> Void
 
     private var state: NewsListState {

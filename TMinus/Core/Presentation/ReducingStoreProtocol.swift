@@ -25,5 +25,5 @@ protocol ReducingStoreProtocol: ViewModelProtocol {
     associatedtype Action
     associatedtype Effect
     associatedtype Reducer: ReducerProtocol
-        where Reducer.State == State, Reducer.Action == Action, Reducer.Effect == Effect
+    where Reducer.State == State, Reducer.Action == Action, Reducer.Effect == Effect
 }

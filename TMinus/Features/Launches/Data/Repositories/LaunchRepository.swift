@@ -7,11 +7,10 @@
 
 import Foundation
 import OSLog
+import TMNetworking
 
 // MARK: - LaunchRepository
 
-/// Uses SwiftData as the primary cache and the network client's byte cache as a fallback.
-/// Cached results are refreshed only by an explicit `.networkOnly` request.
 final class LaunchRepository: LaunchRepositoryProtocol, Sendable {
     private static let logger = Logger(
         subsystem: Bundle.main.bundleIdentifier ?? "app",
@@ -20,13 +19,12 @@ final class LaunchRepository: LaunchRepositoryProtocol, Sendable {
 
     private let remoteDataSource: LaunchRemoteDataSource
     private let localDataSource: LaunchLocalDataSource
-    /// Keeps a slow, older request from overwriting a newer page. Each list has its own sequence.
+    /// Keeps a slow, older request from overwriting a newer page.
     private let upcomingPersistSequencer = PersistSequencer()
     private let previousPersistSequencer = PersistSequencer()
 
     init(remoteDataSource: LaunchRemoteDataSource,
-         localDataSource: LaunchLocalDataSource)
-    {
+         localDataSource: LaunchLocalDataSource) {
         self.remoteDataSource = remoteDataSource
         self.localDataSource = localDataSource
     }
@@ -94,7 +92,7 @@ final class LaunchRepository: LaunchRepositoryProtocol, Sendable {
             } catch is CancellationError {
                 throw CancellationError()
             } catch {
-                // A failed initial cache read is equivalent to a miss, so continue to the network.
+                // A failed cache read counts as a miss.
                 Self.logger.error(
                     "Failed to read cached launch detail \(id, privacy: .public): \(String(describing: error), privacy: .public)"
                 )
@@ -108,18 +106,15 @@ final class LaunchRepository: LaunchRepositoryProtocol, Sendable {
         } catch is CancellationError {
             throw CancellationError()
         } catch {
-            // Cache-enabled loads may fall back to a stale row. Forced refreshes should report
-            // the network failure so the UI can show its refresh error.
+            // Forced refreshes surface the network error instead of falling back to stale data.
             if fetchPolicy == .useCache,
-               let stale = try? await localDataSource.fetchLaunchDetail(id: id, maxAge: nil)
-            {
+               let stale = try? await localDataSource.fetchLaunchDetail(id: id, maxAge: nil) {
                 return stale
             }
-            // Preserve errors that have already been mapped to the feature-level type.
             throw (error as? NetworkFeatureError) ?? NetworkFeatureError.map(error)
         }
 
-        // Do not discard a successful response just because its cache write failed.
+        // A failed cache write must not discard a successful response.
         do {
             try await localDataSource.save(launch, fetchedAt: Date())
         } catch is CancellationError {
@@ -144,7 +139,6 @@ private extension LaunchRepository {
         )
     }
 
-    /// Checks whether an empty search result came from a fresh, populated cache.
     static func hasFreshDataIgnoringSearch(
         query: LaunchListQuery,
         fetch: @escaping (_ unfiltered: LaunchListQuery, _ maxAge: TimeInterval?) async throws -> [Launch]

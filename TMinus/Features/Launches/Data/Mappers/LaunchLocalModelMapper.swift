@@ -10,22 +10,13 @@ import Foundation
 // MARK: - LaunchLocalModelMapper
 
 enum LaunchLocalModelMapper {
-    /// The persisted `statusCode` values meaning a launch is resolved (flown, one way or the
-    /// other) rather than still pending, shared with `SwiftDataLaunchLocalDataSource`'s
-    /// upcoming/previous predicates. Derived from `PersistedStatusCode` (the same source
-    /// `mapStatus(_:)`/`mapStatus(code:label:)` below read and write) rather than duplicated as
-    /// independent string literals, so the two can't drift out of sync with what's actually
-    /// persisted to disk.
+    /// Persisted status codes for launches that have already flown.
     static let resolvedStatusCodes: Set<String> = [
         PersistedStatusCode.success.rawValue,
         PersistedStatusCode.failure.rawValue,
     ]
 
-    /// The persisted `statusCode` for a `LaunchStatus.unknown`, a status the API returned that
-    /// `mapStatus(_:)` below doesn't recognize (e.g. a real Launch Library value like
-    /// "Partial Failure" or "In Flight" outside the cases it maps). Shared with
-    /// `SwiftDataLaunchLocalDataSource` so its upcoming/previous split can fall back to a
-    /// `windowStart` comparison for exactly this ambiguous case.
+    /// Persisted status code for unrecognized statuses.
     static let unknownStatusCode = PersistedStatusCode.unknown.rawValue
 
     static func map(_ launch: Launch, fetchedAt: Date = .now) -> LaunchLocalModel {
@@ -55,8 +46,6 @@ enum LaunchLocalModelMapper {
         )
     }
 
-    /// Updates an existing persisted model in place from a domain entity,
-    /// avoiding the allocation of an intermediate model instance.
     static func update(_ model: LaunchLocalModel, from launch: Launch, fetchedAt: Date) {
         let (statusCode, statusLabel) = mapStatus(launch.status)
         model.name = launch.name
@@ -98,10 +87,7 @@ enum LaunchLocalModelMapper {
     }
 }
 
-/// The persisted form of `LaunchStatus`, spelled out once so `mapStatus(_:)` (encode) and
-/// `mapStatus(code:label:)` (decode), plus `resolvedStatusCodes`/`unknownStatusCode` above,
-/// all read from the same set of string literals instead of independently duplicating them,
-/// which is what let the two previously drift out of sync silently.
+/// Single source of truth for persisted status strings.
 private enum PersistedStatusCode: String {
     case go
     case tbd

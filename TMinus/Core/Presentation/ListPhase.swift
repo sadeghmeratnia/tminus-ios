@@ -9,9 +9,7 @@ import Foundation
 
 // MARK: - ListPhase
 
-/// The loading phase for any paginated list screen (e.g. `LaunchListState`, `NewsListState`).
-/// Shared across features so every list screen models idle/loading/loaded/error identically,
-/// new features should reuse this rather than defining a feature-specific phase enum.
+/// Loading phase for a paginated list screen.
 enum ListPhase: Equatable, Sendable {
     case idle
     case loading(LoadingKind)
@@ -26,8 +24,7 @@ enum ListPhase: Equatable, Sendable {
         case loadMore
     }
 
-    /// Whether this phase represents an in-flight pagination request, shared so every list
-    /// screen's load-more footer reads this the same way instead of re-deriving it per feature.
+    /// Whether a pagination request is in flight.
     var isLoadingMore: Bool {
         if case .loading(.loadMore) = self { return true }
         return false

@@ -10,9 +10,7 @@ import Foundation
 struct LaunchPad: Equatable, Sendable {
     let id: String
     let name: String
-    /// `nil` when the API didn't supply a coordinate, kept optional rather than defaulted to
-    /// `0`, since `(0, 0)` ("Null Island") is itself a real, valid coordinate and would otherwise
-    /// be indistinguishable from an actual pad located there.
+    /// `nil` when missing; `(0, 0)` is a real coordinate.
     let latitude: Double?
     let longitude: Double?
     let locationName: String?

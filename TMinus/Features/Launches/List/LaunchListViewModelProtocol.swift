@@ -9,9 +9,10 @@ import Foundation
 
 @MainActor
 protocol LaunchListViewModelProtocol: ViewModelProtocol
-    where State == LaunchListState, Trigger == LaunchListTrigger {}
+where State == LaunchListState, Trigger == LaunchListTrigger {}
 
-extension LaunchListViewModel: LaunchListViewModelProtocol {}
+extension PagedListViewModel: LaunchListViewModelProtocol
+where Feature == LaunchListFeature {}
 
 extension StaticViewModel: LaunchListViewModelProtocol
-    where State == LaunchListState, Trigger == LaunchListTrigger {}
+where State == LaunchListState, Trigger == LaunchListTrigger {}

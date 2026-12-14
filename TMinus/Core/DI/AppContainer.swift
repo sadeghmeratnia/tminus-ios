@@ -7,79 +7,109 @@
 
 import Foundation
 import SwiftData
+import TMCache
+import TMNetworking
 
-/// `NetworkLogger` is deliberately not stored here, every consumer either already has it baked
-/// into `networkClient` (constructed with it above this container) or instantiates its own
-/// private, category-scoped `Logger` (`LaunchRepository`, `NewsRepository`), so a container-level
-/// copy would be a pass-through nothing reads.
-final class AppContainer {
+/// The app's composition root: builds the shared network clients, caches and local store.
+final class AppContainer: Sendable {
     let networkClient: NetworkClientProtocol
-    /// Backed by its own `DataCache` (`imageCache`), separate from `networkClient`'s, see
-    /// `imageCache`'s doc comment for why sharing one budget between images and JSON responses
-    /// is a real correctness/perf concern, not just tidiness.
     let imageNetworkClient: NetworkClientProtocol
     let modelContainer: ModelContainer
     let cache: DataCache
-    /// A dedicated `DataCache` for `imageNetworkClient` rather than reusing `cache`. Images are
-    /// cached far longer than JSON (24h vs. ~5min, see `NetworkImageDataLoader`) and tend to be
-    /// much larger per-entry; sharing one `NSCache` budget between the two let scrolling an
-    /// image-heavy list evict recently-fetched, still-fresh JSON list/detail responses well
-    /// before their own TTL, forcing avoidable re-fetches purely because of image traffic.
+    /// Separate from `cache` so large, long-lived images don't evict JSON responses.
     let imageCache: DataCache
+
+    var caches: [DataCache] {
+        [cache, imageCache]
+    }
 
     init(networkClient: NetworkClientProtocol,
          imageNetworkClient: NetworkClientProtocol,
          modelContainer: ModelContainer,
          cache: DataCache,
-         imageCache: DataCache)
-    {
+         imageCache: DataCache) {
         self.networkClient = networkClient
         self.imageNetworkClient = imageNetworkClient
         self.modelContainer = modelContainer
         self.cache = cache
         self.imageCache = imageCache
     }
+}
+
+// MARK: - Factories
+
+extension AppContainer {
+    /// `nonisolated` keeps the blocking disk I/O off the main actor.
+    nonisolated static func live() throws -> AppContainer {
+        let storeURL = URL.applicationSupportDirectory.appending(path: "TMinus.store")
+        // Application Support may not exist on first launch; create it before opening the store.
+        try FileManager.default.createDirectory(
+            at: storeURL.deletingLastPathComponent(),
+            withIntermediateDirectories: true
+        )
+        let configuration = ModelConfiguration(schema: schema, url: storeURL)
+        let modelContainer = try makeModelContainer(schema: schema, configuration: configuration, storeURL: storeURL)
+        return make(modelContainer: modelContainer)
+    }
+
+    /// The store is a cache, so a corrupt or unmigratable store is discarded and recreated.
+    nonisolated static func makeModelContainer(schema: Schema,
+                                               configuration: ModelConfiguration,
+                                               storeURL: URL,
+                                               logger: NetworkLogger = OSNetworkLogger()) throws -> ModelContainer {
+        do {
+            return try ModelContainer(for: schema, configurations: [configuration])
+        } catch {
+            logger.log("✖ ModelContainer creation failed, resetting local store: \(error)", level: .error)
+            try? FileManager.default.removeItem(at: storeURL)
+            // SQLite sidecar files append `-shm`/`-wal` to the full filename.
+            try? FileManager.default.removeItem(at: URL(fileURLWithPath: storeURL.path + "-shm"))
+            try? FileManager.default.removeItem(at: URL(fileURLWithPath: storeURL.path + "-wal"))
+            return try ModelContainer(for: schema, configurations: [configuration])
+        }
+    }
 
     #if DEBUG
-        static func preview() -> AppContainer {
-            let logger = OSNetworkLogger()
-            let cache = DataCache()
-            let imageCache = DataCache()
-            let decoder = JSONDecoder()
-            decoder.keyDecodingStrategy = .convertFromSnakeCase
-            decoder.dateDecodingStrategy = .flexibleISO8601
+    static func preview() -> AppContainer {
+        let configuration = ModelConfiguration(schema: schema, isStoredInMemoryOnly: true)
+        do {
+            return make(modelContainer: try ModelContainer(for: schema, configurations: [configuration]))
+        } catch {
+            fatalError("Failed to bootstrap preview container: \(error)")
+        }
+    }
+    #endif
 
-            let networkClient = URLSessionNetworkClient(
+    private nonisolated static let schema = Schema([
+        LaunchLocalModel.self,
+        NewsArticleLocalModel.self,
+    ])
+
+    private nonisolated static func make(modelContainer: ModelContainer) -> AppContainer {
+        let decoder = JSONDecoder()
+        decoder.keyDecodingStrategy = .convertFromSnakeCase
+        decoder.dateDecodingStrategy = .flexibleISO8601
+
+        let logger = OSNetworkLogger()
+        let cache = DataCache()
+        let imageCache = DataCache()
+
+        func makeClient(cache: DataCache) -> NetworkClientProtocol {
+            URLSessionNetworkClient(
                 session: URLSession.appNetworking,
                 decoder: decoder,
                 retryPolicy: DefaultRetryPolicy(),
                 logger: logger,
                 cache: cache
             )
-            let imageNetworkClient = URLSessionNetworkClient(
-                session: URLSession.appNetworking,
-                decoder: decoder,
-                retryPolicy: DefaultRetryPolicy(),
-                logger: logger,
-                cache: imageCache
-            )
-
-            let schema = Schema([LaunchLocalModel.self, NewsArticleLocalModel.self])
-            let configuration = ModelConfiguration(schema: schema, isStoredInMemoryOnly: true)
-            let modelContainer: ModelContainer
-            do {
-                modelContainer = try ModelContainer(for: schema, configurations: [configuration])
-            } catch {
-                fatalError("Failed to bootstrap preview container: \(error)")
-            }
-
-            return AppContainer(
-                networkClient: networkClient,
-                imageNetworkClient: imageNetworkClient,
-                modelContainer: modelContainer,
-                cache: cache,
-                imageCache: imageCache
-            )
         }
-    #endif
+
+        return AppContainer(
+            networkClient: makeClient(cache: cache),
+            imageNetworkClient: makeClient(cache: imageCache),
+            modelContainer: modelContainer,
+            cache: cache,
+            imageCache: imageCache
+        )
+    }
 }

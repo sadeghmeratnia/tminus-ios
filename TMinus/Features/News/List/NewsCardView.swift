@@ -34,11 +34,7 @@ struct NewsCardView: View {
     }
 
     private var metadataRow: some View {
-        // `ViewThatFits` falls back to the stacked layout whenever the side-by-side row can't fit
-        // both labels at their natural size, at large Dynamic Type sizes, `icon + newsSite` and
-        // `icon + date` can each already approach the card's full width on their own, so forcing
-        // them onto one row (as a bare `HStack` did previously, via `.fixedSize()` on the date)
-        // let the row overflow the card's bounds instead of degrading gracefully.
+        // `ViewThatFits` stacks the labels when they don't fit side by side at large Dynamic Type.
         ViewThatFits(in: .horizontal) {
             metadataHStack
             metadataVStack
@@ -49,11 +45,7 @@ struct NewsCardView: View {
 
     private var metadataHStack: some View {
         HStack(spacing: UIConstants.Spacing.small) {
-            // A long `newsSite` name and the date compete for the same row width with no fixed
-            // sizing on either, without an explicit priority, SwiftUI can shrink/clip whichever
-            // one it likes, including the date. The date is the shorter, format-stable string of
-            // the two, so it's given priority to stay whole; the site name is the one allowed to
-            // truncate under pressure.
+            // The date keeps priority; the site name truncates first.
             newsSiteLabel
                 .lineLimit(1)
                 .truncationMode(.tail)

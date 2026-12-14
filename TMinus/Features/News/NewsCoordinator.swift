@@ -6,6 +6,7 @@
 //
 
 import SwiftUI
+import TMCoordinator
 
 final class NewsCoordinator: StackCoordinator<NewsDestination>, CoordinatorProtocol {
     typealias RootView = NewsRootView
@@ -14,8 +15,7 @@ final class NewsCoordinator: StackCoordinator<NewsDestination>, CoordinatorProto
     private let newsDetailBuilder: NewsDetailBuilding
 
     init(newsListBuilder: NewsListBuilding,
-         newsDetailBuilder: NewsDetailBuilding)
-    {
+         newsDetailBuilder: NewsDetailBuilding) {
         self.newsListBuilder = newsListBuilder
         self.newsDetailBuilder = newsDetailBuilder
     }

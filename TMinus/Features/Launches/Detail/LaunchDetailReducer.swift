@@ -6,6 +6,7 @@
 //
 
 import Foundation
+import TMNetworking
 
 // MARK: - LaunchDetailAction
 
@@ -14,25 +15,14 @@ enum LaunchDetailAction: Sendable {
     case retry
     case refresh
     case loadResponse(LaunchDetailLoadOutcome, kind: LoadPresentationKind, generation: Int)
-    /// Starts (or restarts) the best-effort related-news load. Routed through the reducer like
-    /// every other state transition here, rather than the ViewModel mutating `state` directly,
-    /// so the "advance `relatedNewsGeneration` and start loading" transition is exercised by the
-    /// same reducer tests as its own response (`relatedNewsResponse`), instead of living partly
-    /// in the ViewModel and partly in `LaunchDetailState`.
+    /// Starts or restarts the best-effort related-news load.
     case startRelatedNewsLoad(fetchPolicy: FetchPolicy)
     case relatedNewsResponse([NewsArticle], generation: Int)
-    /// Sent when the ViewModel cancels the in-flight main load (view disappearing) rather than it
-    /// ever resolving, without this, a load cancelled mid-flight leaves `phase` stuck at
-    /// `.loading` forever, since no `loadResponse` ever arrives and `.retry` only fires from
-    /// `.error`. See `LaunchDetailViewModel.cancelInFlightWork`.
+    /// Resets a main load cancelled mid-flight so `phase` isn't stuck at `.loading`.
     case cancelled
 }
 
-/// A load either produced a launch or a user-facing failure message, never both and never
-/// neither, mirrors `NewsDetailLoadOutcome`; see its doc comment for the full rationale
-/// (a bespoke enum for this closed set of outcomes, matching `DetailPhase`/`ListPhase`/
-/// `ListLoadKind`'s convention, rather than the stdlib `Result` or an independently-optional
-/// pair that can represent an impossible "both nil" state).
+/// Either a launch or a failure message.
 enum LaunchDetailLoadOutcome: Equatable, Sendable {
     case success(Launch)
     case failure(String)
@@ -49,8 +39,7 @@ enum LaunchDetailEffect: Sendable {
 
 enum LaunchDetailReducer {
     static func reduce(state: LaunchDetailState,
-                       action: LaunchDetailAction) -> (state: LaunchDetailState, effect: LaunchDetailEffect?)
-    {
+                       action: LaunchDetailAction) -> (state: LaunchDetailState, effect: LaunchDetailEffect?) {
         switch action {
         case .appear:
             guard case .idle = state.phase else {
@@ -84,21 +73,15 @@ enum LaunchDetailReducer {
             return (state.applyingRelatedNewsResponse(articles, generation: generation), nil)
 
         case .cancelled:
-            // Only `.appear`/`.retry` ever set `.loading`, `.refresh` keeps `.loaded` throughout,
-            // so a refresh cancelled mid-flight needs no phase change here at all.
-            guard case .loading = state.phase else {
-                return (state, nil)
-            }
-            // Also advances `loadGeneration`, see `LaunchListReducer.cancelled` for why: the
-            // main-load task only skips `send(.loadResponse(...))` if its fetch actually throws
-            // `CancellationError`; a coalesced fetch that keeps running for another joiner (per
-            // `InFlightRequestStore`'s doc comment) can still resolve normally afterward. Without
-            // bumping the generation, that late response would pass `applyingLoadResponse`'s guard
-            // and resurrect stale state, and since `.appear` only fires from `.idle`, flipping
-            // phase to `.loaded` that way would permanently swallow the next `.appear`.
-            let (nextGeneration, _) = state.loadGeneration.advanced()
-            return (state.with(phase: .idle, loadGeneration: nextGeneration), nil)
+            return cancelled(state)
         }
+    }
+
+    private static func cancelled(_ state: LaunchDetailState) -> (state: LaunchDetailState, effect: LaunchDetailEffect?) {
+        guard case .loading = state.phase else { return (state, nil) }
+        // Advances the generation so a late coalesced response can't resurrect stale state.
+        let (nextGeneration, _) = state.loadGeneration.advanced()
+        return (state.with(phase: .idle, loadGeneration: nextGeneration), nil)
     }
 }
 

@@ -6,9 +6,10 @@
 //
 
 import SwiftUI
+import TMCoordinator
 
 struct NewsRootView: View {
-    @ObservedObject private var coordinator: NewsCoordinator
+    @Bindable private var coordinator: NewsCoordinator
 
     init(coordinator: NewsCoordinator) {
         self.coordinator = coordinator

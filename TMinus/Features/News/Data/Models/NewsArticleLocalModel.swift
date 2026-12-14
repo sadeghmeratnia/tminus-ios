@@ -12,9 +12,7 @@ import SwiftData
 final class NewsArticleLocalModel {
     @Attribute(.unique) var id: String
     var title: String
-    /// See `LaunchLocalModel.nameLowercased`, kept alongside `title` so search uses plain
-    /// `String.contains` instead of `.localizedStandardContains`, avoiding a real SIGSEGV in
-    /// CoreData/SQLite's ICU-based collation search under concurrent `#Predicate` fetches.
+    /// Lowercased `title` so search can use plain `String.contains`.
     var titleLowercased: String
     var summary: String
     var urlString: String
@@ -32,8 +30,7 @@ final class NewsArticleLocalModel {
          newsSite: String,
          publishedAt: Date,
          relatedLaunchIDs: [String],
-         fetchedAt: Date = .now)
-    {
+         fetchedAt: Date = .now) {
         self.id = id
         self.title = title
         titleLowercased = title.localizedLowercase

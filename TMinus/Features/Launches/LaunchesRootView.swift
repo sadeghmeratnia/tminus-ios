@@ -6,9 +6,10 @@
 //
 
 import SwiftUI
+import TMCoordinator
 
 struct LaunchesRootView: View {
-    @ObservedObject private var coordinator: LaunchesCoordinator
+    @Bindable private var coordinator: LaunchesCoordinator
 
     init(coordinator: LaunchesCoordinator) {
         self.coordinator = coordinator

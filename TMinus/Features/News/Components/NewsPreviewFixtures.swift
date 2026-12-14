@@ -24,9 +24,7 @@ enum NewsPreviewFixtures {
         relatedLaunchIDs: []
     )
 
-    /// Hardcoded preview URLs can only ever fail to parse due to an authoring typo, mirrors
-    /// `APIEnvironment.makeURL`'s guarded `fatalError` rather than a bare `!`, so that typo fails
-    /// loudly with a clear message instead of an unlabelled force-unwrap trap.
+    /// Fails loudly on a malformed preview URL instead of force-unwrapping.
     private static func previewURL(_ string: StaticString) -> URL {
         guard let url = URL(string: "\(string)") else {
             fatalError("Invalid hardcoded preview URL literal: \(string)")

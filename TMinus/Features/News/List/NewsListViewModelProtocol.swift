@@ -9,9 +9,10 @@ import Foundation
 
 @MainActor
 protocol NewsListViewModelProtocol: ViewModelProtocol
-    where State == NewsListState, Trigger == NewsListTrigger {}
+where State == NewsListState, Trigger == NewsListTrigger {}
 
-extension NewsListViewModel: NewsListViewModelProtocol {}
+extension PagedListViewModel: NewsListViewModelProtocol
+where Feature == NewsListFeature {}
 
 extension StaticViewModel: NewsListViewModelProtocol
-    where State == NewsListState, Trigger == NewsListTrigger {}
+where State == NewsListState, Trigger == NewsListTrigger {}

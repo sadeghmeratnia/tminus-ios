@@ -9,9 +9,7 @@ import Foundation
 
 // MARK: - FieldUpdate
 
-/// Distinguishes "leave this field as it is" from "set it to this value, including `nil`" for an
-/// optional field, a plain `T? = nil` default on `with(...)`-style methods can't tell those two
-/// intents apart, since "no update" and "explicitly clear" would both be spelled `nil`.
+/// Distinguishes leaving an optional field unchanged from setting it to `nil`.
 enum FieldUpdate<Value> {
     case unchanged
     case set(Value)
@@ -26,9 +24,7 @@ enum FieldUpdate<Value> {
 
 // MARK: - ListPagination
 
-/// Pagination state for any list screen, current/next/previous page, total count, and any
-/// load-more error. Generic over the item type via `applying(page:)`, so it plugs into any
-/// `PagedResult<Item>` without a feature needing its own pagination type.
+/// Pagination state for any list screen.
 struct ListPagination: Equatable, Sendable {
     let currentPage: Int
     let nextPage: Int?
@@ -44,16 +40,12 @@ struct ListPagination: Equatable, Sendable {
         loadMoreError: nil
     )
 
-    /// `nextPage`/`previousPage`/`totalCount`/`loadMoreError` take a `FieldUpdate`: omit the
-    /// argument (defaults to `.unchanged`) to leave the field as-is, or pass `.set(nil)` to
-    /// explicitly clear it, a plain `Int? = nil` default can't distinguish "no update" from
-    /// "set this back to nil".
+    /// Omit a `FieldUpdate` to leave a field unchanged; pass `.set(nil)` to clear it.
     func with(currentPage: Int? = nil,
               nextPage: FieldUpdate<Int?> = .unchanged,
               previousPage: FieldUpdate<Int?> = .unchanged,
               totalCount: FieldUpdate<Int?> = .unchanged,
-              loadMoreError: FieldUpdate<String?> = .unchanged) -> ListPagination
-    {
+              loadMoreError: FieldUpdate<String?> = .unchanged) -> ListPagination {
         ListPagination(
             currentPage: currentPage ?? self.currentPage,
             nextPage: nextPage.applying(to: self.nextPage),
@@ -81,9 +73,7 @@ struct ListPagination: Equatable, Sendable {
         with(loadMoreError: .set(nil))
     }
 
-    /// The page to retry with, if there's a failed load-more to retry, `nil` when there's no
-    /// load-more error, or no next page to load. Shared so every list reducer's `.retryLoadMore`
-    /// guard reads this the same way instead of re-deriving it per feature.
+    /// The page to retry after a failed load-more, or `nil`.
     var retryLoadMorePage: Int? {
         guard loadMoreError != nil else { return nil }
         return nextPage

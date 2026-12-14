@@ -9,9 +9,7 @@ import Foundation
 
 // MARK: - DetailPhase
 
-/// The loading phase for any single-item detail screen (e.g. `LaunchDetailState`, `NewsDetailState`).
-/// Shared across features so every detail screen models idle/loading/loaded/error identically,
-/// new features should reuse this rather than defining a feature-specific phase enum.
+/// Loading phase for a single-item detail screen.
 enum DetailPhase: Equatable, Sendable {
     case idle
     case loading

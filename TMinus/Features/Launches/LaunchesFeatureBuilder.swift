@@ -7,28 +7,17 @@
 
 import Foundation
 import SwiftData
+import TMNetworking
 
 // MARK: - LaunchesFeatureBuilder
 
-/// `@MainActor`-isolated so `repository`'s lazy initialization is compiler-enforced race-safe,
-/// mirrors `NewsFeatureBuilder`'s identical rationale. Nothing outside this type currently calls
-/// `makeRepository()` a second time the way `AppCoordinator` does for `NewsFeatureBuilder`, but
-/// keeping both builders' repository-sharing story identical means a future consumer that needs
-/// to reuse the Launches repository elsewhere gets a real shared instance instead of silently
-/// standing up a second SwiftData access path.
+/// `@MainActor` keeps the lazy repository initialization race-free.
 @MainActor
 final class LaunchesFeatureBuilder {
     struct Dependencies {
         let networkClient: NetworkClientProtocol
         let modelContainer: ModelContainer
-        /// A dependency of Launches on News's data, taken deliberately rather than hidden behind
-        /// a singleton, `fetchRelatedNewsUseCase` below is the only consumer. Typed as
-        /// `RelatedNewsProviding` (declared in `Core`, owned by neither feature) rather than
-        /// `NewsRepositoryProtocol`, so this is a dependency on the one query Launches actually
-        /// needs, not on News's entire repository surface. `AppCoordinator` passes
-        /// `NewsFeatureBuilder.makeRepository()`'s result straight through here, any
-        /// `NewsRepositoryProtocol` value already satisfies `RelatedNewsProviding`, since the
-        /// former refines the latter, so no adapter or cast is needed at the call site.
+        /// Narrow News dependency: only the related-news query.
         let relatedNewsProvider: RelatedNewsProviding
     }
 

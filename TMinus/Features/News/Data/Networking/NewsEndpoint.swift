@@ -6,6 +6,7 @@
 //
 
 import Foundation
+import TMNetworking
 
 enum NewsEndpoint {
     static let baseURL = APIEnvironment.current.spaceflightNewsBaseURL
@@ -30,11 +31,7 @@ enum NewsEndpoint {
             queryItems: [
                 URLQueryItem(name: "limit", value: String(max(1, limit))),
                 URLQueryItem(name: "launch", value: launchID),
-                // Pinned explicitly rather than left to the API's default, matching every
-                // `LaunchesEndpoint` list query, `SwiftDataNewsLocalDataSource.fetchRelatedArticles`
-                // sorts its own cached results by `publishedAt` descending, so the remote and
-                // cached paths would silently disagree on ordering if the API's default ever
-                // isn't newest-first.
+                // Pinned to newest-first so remote and cached related articles order the same.
                 URLQueryItem(name: "ordering", value: "-published_at"),
             ],
             cacheTTL: NewsCacheTTL.related

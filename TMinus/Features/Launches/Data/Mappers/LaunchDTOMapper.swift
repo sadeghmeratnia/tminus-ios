@@ -6,6 +6,8 @@
 //
 
 import Foundation
+import TMLocalization
+import TMNetworking
 
 enum LaunchDTOMapper {
     static func map(_ dto: LaunchDTO) -> Launch {
@@ -23,9 +25,7 @@ enum LaunchDTOMapper {
         )
     }
 
-    /// Picks the lowest-`priority` entry among those that actually have a `url`, picking by
-    /// priority first and only then checking `url` would silently drop a perfectly valid,
-    /// lower-priority webcast link whenever the top-priority entry happens to have none.
+    /// Picks the lowest-priority entry among those that have a `url`.
     private static func mapWebcastURL(_ videoURLs: [LaunchVideoURLDTO]?) -> URL? {
         videoURLs?
             .filter { $0.url != nil }
@@ -42,22 +42,12 @@ enum LaunchDTOMapper {
 
         let token = (status.abbrev ?? status.name ?? "").trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
 
-        // Exact match against the known Launch Library 2 abbreviation codes first, safe
-        // regardless of what a *future* status string happens to be, unlike the substring
-        // fallback below (e.g. a hypothetical "Negotiating" status would substring-match "go"
-        // there and misclassify). Only tokens that don't exactly match a known code fall through
-        // to the heuristic.
+        // Exact abbreviation match first; the word heuristic below could misfire on future statuses.
         if let exact = Constants.knownStatusAbbreviations[token] {
             return exact
         }
 
-        // Word-boundary heuristic, kept as a fallback for close variants of a known status (e.g.
-        // "On Hold" or "TBD - Awaiting Date") that wouldn't exact-match above, matched against
-        // whole words, not a raw substring, so a future/unmapped status whose name merely
-        // *contains* one of these as part of a longer word (e.g. a hypothetical "Negotiating
-        // Slot") can't be misclassified into it; only `.unknown(status.name)` falls back for
-        // that, same as any other genuinely-unrecognized status. Order matters here since a
-        // token could contain more than one of these words.
+        // Whole-word fallback for close variants; order matters when several words match.
         let words = Set(token.split(whereSeparator: { $0.isLetter == false }))
         switch true {
         case words.contains("tbd"), words.contains("determined"):
@@ -75,8 +65,7 @@ enum LaunchDTOMapper {
         }
     }
 
-    /// Keeps a named nested entity even when its ID is missing. The launch ID provides a stable,
-    /// collision-free fallback for list identity and persistence.
+    /// Keeps a named entity without an ID, using a launch-derived fallback ID.
     private static func mapRocket(_ configuration: LaunchRocketConfigurationDTO?, launchID: String) -> LaunchRocket? {
         guard let configuration, configuration.id != nil || configuration.name != nil else { return nil }
         return LaunchRocket(
@@ -114,8 +103,6 @@ enum LaunchDTOMapper {
 
 private extension LaunchDTOMapper {
     enum Constants {
-        /// The Launch Library 2 API's known status abbreviation codes, lowercased, checked for
-        /// an exact match before the substring heuristic in `mapStatus` runs.
         static let knownStatusAbbreviations: [String: LaunchStatus] = [
             "go": .go,
             "tbd": .toBeDetermined,
@@ -124,19 +111,11 @@ private extension LaunchDTOMapper {
             "failure": .failure,
         ]
 
-        /// Fallback identifiers used only when the API omits an id but still supplied a name,
-        /// deterministic (not a random UUID, and not Swift's `String.hashValue`, which is
-        /// randomly seeded per process launch and would churn the persisted id every relaunch)
-        /// so re-fetching the same launch doesn't churn the locally persisted id on every save,
-        /// while still being unique per launch, see the doc comment on `mapRocket` above.
+        /// Deterministic fallback IDs (not `hashValue`, which is seeded per process).
         static func unknownPadID(for launchID: String) -> String { "unknown-pad-\(launchID)" }
         static func unknownMissionID(for launchID: String) -> String { "unknown-mission-\(launchID)" }
 
-        /// `LaunchRocket.id` is `Int`, so the pad/mission approach above (embed `launchID`
-        /// directly in a string id) doesn't apply, this hashes `launchID` into a negative `Int`
-        /// instead, using a fixed, non-randomized algorithm (unlike `String.hashValue`) so the
-        /// result is stable across app launches. Negative so it can never collide with a real
-        /// rocket id, which the LL2 API always returns as a small positive integer.
+        /// Stable negative hash so it never collides with a real rocket ID.
         static func unknownRocketID(for launchID: String) -> Int {
             var hash: UInt64 = 0xcbf2_9ce4_8422_2325 // FNV-1a 64-bit offset basis
             for byte in launchID.utf8 {

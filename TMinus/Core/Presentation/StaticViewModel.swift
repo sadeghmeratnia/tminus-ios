@@ -5,11 +5,12 @@
 //  Created by Sadegh on 28/05/2026.
 //
 
-import Combine
+import Observation
 
 @MainActor
+@Observable
 final class StaticViewModel<State, Trigger>: ViewModelProtocol {
-    @Published private(set) var state: State
+    private(set) var state: State
     init(state: State) {
         self.state = state
     }

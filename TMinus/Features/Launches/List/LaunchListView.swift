@@ -6,11 +6,12 @@
 //
 
 import SwiftUI
+import TMLocalization
 
 // MARK: - LaunchListView
 
 struct LaunchListView<VM: LaunchListViewModelProtocol>: View {
-    @ObservedObject var viewModel: VM
+    let viewModel: VM
     let onLaunchSelected: (String) -> Void
 
     private var state: LaunchListState {
@@ -67,12 +68,7 @@ struct LaunchListView<VM: LaunchListViewModelProtocol>: View {
     private var modePicker: some View {
         Picker(L10n.Launches.modePicker, selection: modeBinding) {
             ForEach(LaunchListMode.allCases) { mode in
-                // `.segmented` is a fixed-height UIKit control that doesn't grow with Dynamic
-                // Type, at large accessibility text sizes it clips/truncates a label instead of
-                // wrapping. `.minimumScaleFactor` lets the segment shrink the text down rather
-                // than clip it; that's a real tradeoff (very large settings do make the label
-                // smaller than the user's chosen size), but a shrunk-but-fully-legible label beats
-                // a clipped one.
+                // Shrinks text instead of clipping at large Dynamic Type sizes.
                 Text(mode.title)
                     .minimumScaleFactor(Constants.modeTitleMinimumScaleFactor)
                     .tag(mode)

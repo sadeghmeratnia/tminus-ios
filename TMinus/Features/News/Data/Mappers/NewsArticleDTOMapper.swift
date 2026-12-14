@@ -6,10 +6,10 @@
 //
 
 import Foundation
+import TMNetworking
 
 enum NewsArticleDTOMapper {
-    /// Returns `nil` when the article has no usable link, unlike launch data, news content
-    /// is third-party and an article without a valid URL isn't worth surfacing to the user.
+    /// Returns `nil` when the article has no usable URL.
     static func map(_ dto: NewsArticleDTO) -> NewsArticle? {
         guard let url = LenientURLDecoding.url(from: dto.url) else { return nil }
 

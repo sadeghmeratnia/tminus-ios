@@ -9,11 +9,7 @@ import Foundation
 
 // MARK: - ListLoadKind
 
-/// Identifies the two kinds of load any paginated list screen can run concurrently, a fresh
-/// load (initial/refresh/mode or search change) and a load-more (pagination), and encodes
-/// which of the two each kind must cancel before starting. Shared so every list ViewModel gets
-/// the same "a fresh load invalidates a pending load-more, but not vice versa" cancellation
-/// behaviour for free instead of re-deriving it per feature.
+/// List load kinds; a fresh load cancels a pending load-more, but not vice versa.
 enum ListLoadKind: Hashable, TaskCancellationKind {
     case fresh
     case loadMore

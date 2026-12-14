@@ -6,6 +6,7 @@
 //
 
 import Foundation
+import TMNetworking
 
 // MARK: - LaunchRepositoryProtocol
 
@@ -26,8 +27,7 @@ struct LaunchListQuery: Equatable, Sendable {
     init(page: Int = 1,
          limit: Int = ListPageSize.default,
          searchText: String? = nil,
-         fetchPolicy: FetchPolicy = .useCache)
-    {
+         fetchPolicy: FetchPolicy = .useCache) {
         self.page = page
         self.limit = limit
         self.searchText = searchText?.trimmingCharacters(in: .whitespacesAndNewlines)

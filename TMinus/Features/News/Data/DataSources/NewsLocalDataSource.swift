@@ -7,6 +7,7 @@
 
 import Foundation
 import SwiftData
+import TMCache
 
 // MARK: - NewsLocalDataSource
 
@@ -20,16 +21,12 @@ protocol NewsLocalDataSource: Sendable {
 
 // MARK: - SwiftDataNewsLocalDataSource
 
-/// Mirrors `SwiftDataLaunchLocalDataSource`, same `actor`-isolated `ModelContext`, same
-/// page-1-only cache guard, same TTL-via-`maxAge` staleness model, so News gets the same offline
-/// resilience Launches does instead of relying solely on the in-memory, process-lifetime
-/// `DataCache`.
+/// SwiftData-backed article cache with TTL staleness and page-1-only reads.
 actor SwiftDataNewsLocalDataSource: NewsLocalDataSource {
     private let container: ModelContainer
     private var context: ModelContext
     private let userDefaults: UserDefaults
-    /// See `SwiftDataLaunchLocalDataSource`'s equivalent, bounds on-disk growth without pruning
-    /// on every save.
+    /// Bounds on-disk growth without pruning on every save.
     private var savesSinceLastPrune = 0
 
     init(container: ModelContainer, userDefaults: UserDefaults = .standard) {
@@ -38,8 +35,7 @@ actor SwiftDataNewsLocalDataSource: NewsLocalDataSource {
         context = ModelContext(container)
     }
 
-    /// See `SwiftDataLaunchLocalDataSource`'s equivalent, persisted so the time-based prune
-    /// trigger below survives across app launches, unlike `savesSinceLastPrune`.
+    /// Persisted so the time-based prune trigger survives launches.
     private var lastPruneDate: Date {
         get {
             guard let interval = userDefaults.object(forKey: Constants.lastPruneDateKey) as? Double else {
@@ -55,8 +51,7 @@ actor SwiftDataNewsLocalDataSource: NewsLocalDataSource {
     }
 
     func fetchArticles(query: NewsListQuery, maxAge: TimeInterval?) async throws -> [NewsArticle] {
-        // See `SwiftDataLaunchLocalDataSource.fetchUpcomingLaunches`, offset/limit paging isn't
-        // stable under concurrent writes, so only page 1 is ever served from the cache.
+        // Only page 1 is served from cache; offset paging isn't stable under concurrent writes.
         guard query.page == 1 else { return [] }
 
         let cutoff = cutoffDate(maxAge: maxAge)
@@ -64,27 +59,19 @@ actor SwiftDataNewsLocalDataSource: NewsLocalDataSource {
 
         var descriptor = FetchDescriptor<NewsArticleLocalModel>(
             predicate: #Predicate<NewsArticleLocalModel> { $0.fetchedAt >= cutoff },
-            // `id` is a secondary tie-breaker, see `SwiftDataLaunchLocalDataSource`'s equivalent
-            // for why: two articles sharing the exact same `publishedAt` would otherwise have no
-            // guaranteed stable order across separate fetches of the same page.
+            // `id` breaks ties between equal `publishedAt` values.
             sortBy: [SortDescriptor(\.publishedAt, order: .reverse), SortDescriptor(\.id)]
         )
         let offset = max((query.page - 1) * query.limit, 0)
         let limit = max(query.limit, 1)
         let hasSearchText = searchText.map { $0.isEmpty == false } ?? false
         if hasSearchText == false {
-            // See `SwiftDataLaunchLocalDataSource.fetchLaunches`, no post-fetch filtering
-            // happens below in this case, so the DB fetch can be capped at exactly what
-            // `offset`/`limit` will ever use instead of pulling every cached row into memory
-            // on every plain list load.
+            // Without post-fetch filtering the fetch can be capped at `offset + limit`.
             descriptor.fetchLimit = offset + limit
         }
         let models = try context.fetch(descriptor)
 
-        // `searchText` is deliberately never folded into the `#Predicate`, see
-        // `SwiftDataLaunchLocalDataSource.fetchLaunches` for why any string-containment operator
-        // in a SwiftData `#Predicate` is avoided entirely (a real, reproducible CoreData/SQLite
-        // crash under concurrent fetches, independent of which Swift string method is used).
+        // Search is filtered in Swift; string operators in `#Predicate` crash under concurrent fetches.
         let matching: [NewsArticleLocalModel]
         if let searchText, searchText.isEmpty == false {
             matching = models.filter { $0.titleLowercased.contains(searchText) }
@@ -92,12 +79,7 @@ actor SwiftDataNewsLocalDataSource: NewsLocalDataSource {
             matching = models
         }
 
-        // Mapped *before* slicing: `NewsLocalModelMapper.map` is failable (an unparseable
-        // persisted `urlString`, which shouldn't happen but isn't provably impossible), and
-        // slicing first would let one unmappable row inside the slice quietly shrink a page
-        // below `limit` even though enough matching rows exist beyond it, which `NewsRepository
-        // .pagedResult`'s "a full page implies more to load" heuristic would then misread as
-        // "no more pages," ending pagination one page early.
+        // Map before slicing so unmappable rows don't shrink a page and end pagination early.
         let articles = matching.compactMap(NewsLocalModelMapper.map(_:))
         guard offset < articles.count else { return [] }
         return Array(articles[offset...].prefix(limit))
@@ -115,37 +97,20 @@ actor SwiftDataNewsLocalDataSource: NewsLocalDataSource {
 
     func fetchRelatedArticles(launchID: String, limit: Int, maxAge: TimeInterval?) async throws -> [NewsArticle] {
         let cutoff = cutoffDate(maxAge: maxAge)
-        // As in `fetchArticles`: the `relatedLaunchIDs.contains(launchID)` membership check is
-        // done in Swift after the fetch rather than in the `#Predicate`, to stay well clear of
-        // any CoreData/SQLite predicate-translation path that touches the same crash-prone
-        // machinery as string search.
+        // Membership is checked in Swift, not in the `#Predicate`.
         let descriptor = FetchDescriptor<NewsArticleLocalModel>(
             predicate: #Predicate<NewsArticleLocalModel> { $0.fetchedAt >= cutoff },
-            // `id` is a secondary tie-breaker, see `SwiftDataLaunchLocalDataSource`'s equivalent
-            // for why: two articles sharing the exact same `publishedAt` would otherwise have no
-            // guaranteed stable order across separate fetches of the same page.
+            // `id` breaks ties between equal `publishedAt` values.
             sortBy: [SortDescriptor(\.publishedAt, order: .reverse), SortDescriptor(\.id)]
         )
-        // Unlike `fetchArticles`, this can't cap the fetch at exactly `limit`, the
-        // `relatedLaunchIDs.contains(launchID)` filter below runs in Swift, so the DB can't know
-        // in advance how many rows will match. Deliberately left unbounded by anything beyond
-        // `cutoff` (rather than capped at a multiple of `limit`, as this used to be): a launch's
-        // related articles are picked by `relatedLaunchIDs`, not recency, so an older article can
-        // easily fall outside any recency-based cap even though it's still cached and still
-        // related, that cap silently under-fetched real matches once the article cache
-        // accumulated enough unrelated, more-recent articles. Correctness wins here over the
-        // extra fetch cost: `cutoff`/the 30-day prune window (`pruneIfDue`) already bound how much
-        // this can ever pull in, and this query only runs once per launch-detail visit, not on
-        // every list scroll.
+        // Can't cap at `limit` because filtering happens in Swift; the cutoff and prune window bound it.
         let models = try context.fetch(descriptor)
         let matching = models.filter { $0.relatedLaunchIDs.contains(launchID) }
-        // See `fetchArticles`, mapped before slicing, for the same reason.
         return Array(matching.compactMap(NewsLocalModelMapper.map(_:)).prefix(max(limit, 1)))
     }
 
     func save(_ articles: [NewsArticle], fetchedAt: Date) async throws {
-        // See `SwiftDataLaunchLocalDataSource.save(_:fetchedAt:)`, one batch fetch instead of
-        // one per article.
+        // One batch fetch for existing rows instead of one per article.
         var existingByID = try fetchModels(ids: Set(articles.map(\.id)))
 
         for article in articles {
@@ -173,8 +138,7 @@ actor SwiftDataNewsLocalDataSource: NewsLocalDataSource {
 }
 
 private extension SwiftDataNewsLocalDataSource {
-    /// See `SwiftDataLaunchLocalDataSource.saveContext`, rolls back the actor's long-lived
-    /// context on a failed save so uncommitted changes don't bleed into later fetches/saves.
+    /// Rolls back the context on a failed save.
     func saveContext() throws {
         do {
             try context.save()
@@ -206,8 +170,7 @@ private extension SwiftDataNewsLocalDataSource {
         return Dictionary(models.map { ($0.id, $0) }, uniquingKeysWith: { _, latest in latest })
     }
 
-    /// See `SwiftDataLaunchLocalDataSource.pruneIfDue`, same rationale and thresholds, including
-    /// replacing `context` on the same cadence.
+    /// Prunes old rows and replaces `context` periodically.
     func pruneIfDue() throws {
         savesSinceLastPrune += 1
         let dueByCount = savesSinceLastPrune >= Constants.pruneInterval
@@ -219,16 +182,7 @@ private extension SwiftDataNewsLocalDataSource {
         let cutoff = Date().addingTimeInterval(-Constants.retentionWindow)
         try context.delete(model: NewsArticleLocalModel.self, where: #Predicate { $0.fetchedAt < cutoff })
 
-        // This actor's `ModelContext` (see `init`) would otherwise be held for the app's entire
-        // lifetime, and every object it has ever fetched or inserted stays registered in its
-        // identity map even after nothing else references it, `rollback()` in `saveContext()`
-        // only discards *uncommitted* changes, never this accumulated registration. `ModelContext`
-        // has no public reset/clear operation (unlike Core Data's `NSManagedObjectContext.reset()`),
-        // so the only way to actually drop that accumulated registration is to replace the context
-        // itself. Safe to do here specifically: this is always reached immediately after a
-        // successful `saveContext()`, so there's nothing uncommitted to lose, and every caller
-        // already receives a plain `NewsArticle` value type back, never a still-referenced
-        // `NewsArticleLocalModel` tied to the old context.
+        // Replacing the context releases its identity map; safe right after a successful save.
         context = ModelContext(container)
     }
 }
@@ -238,8 +192,7 @@ private extension SwiftDataNewsLocalDataSource {
 private extension SwiftDataNewsLocalDataSource {
     enum Constants {
         static let pruneInterval = 25
-        /// See `SwiftDataLaunchLocalDataSource`'s equivalent, backstops the count-based trigger
-        /// for a session too short/infrequent to ever accumulate `pruneInterval` saves.
+        /// Time-based trigger for sessions too short to reach `pruneInterval` saves.
         static let pruneTimeInterval: TimeInterval = 60 * 60 * 24
         static let lastPruneDateKey = "SwiftDataNewsLocalDataSource.lastPruneDate"
         static let retentionWindow: TimeInterval = 60 * 60 * 24 * 30

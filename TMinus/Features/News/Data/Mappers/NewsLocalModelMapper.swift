@@ -24,8 +24,7 @@ enum NewsLocalModelMapper {
         )
     }
 
-    /// Updates an existing persisted model in place from a domain entity,
-    /// avoiding the allocation of an intermediate model instance.
+    /// Updates an existing model in place.
     static func update(_ model: NewsArticleLocalModel, from article: NewsArticle, fetchedAt: Date) {
         model.title = article.title
         model.titleLowercased = article.title.localizedLowercase
@@ -38,10 +37,7 @@ enum NewsLocalModelMapper {
         model.fetchedAt = fetchedAt
     }
 
-    /// Returns `nil` only if `urlString` somehow fails to parse back into a `URL`, which
-    /// shouldn't happen, since it was already a valid `URL.absoluteString` when persisted, but
-    /// `NewsArticle.url` is non-optional so this can't silently substitute a placeholder the way
-    /// `Launch`'s optional URL fields can.
+    /// Returns `nil` if the persisted `urlString` no longer parses.
     static func map(_ model: NewsArticleLocalModel) -> NewsArticle? {
         guard let url = URL(string: model.urlString) else { return nil }
         return NewsArticle(

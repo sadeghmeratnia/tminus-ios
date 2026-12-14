@@ -6,11 +6,12 @@
 //
 
 import SwiftUI
+import TMLocalization
 
 // MARK: - LaunchDetailView
 
 struct LaunchDetailView<VM: LaunchDetailViewModelProtocol>: View {
-    @ObservedObject var viewModel: VM
+    let viewModel: VM
 
     private var state: LaunchDetailState {
         viewModel.state
@@ -24,11 +25,7 @@ struct LaunchDetailView<VM: LaunchDetailViewModelProtocol>: View {
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
 
             case .loaded:
-                // `LaunchDetailReducer`/`LaunchDetailState.applyingLoadResponse` only ever set
-                // `phase = .loaded` together with a non-nil `launch` in the same update, so the
-                // `else` below is unreachable today, kept as defense-in-depth (a view crashing
-                // on a force-unwrap is worse than a view falling back to an error state) rather
-                // than force-unwrapping `state.launch!`.
+                // Defensive: `.loaded` always carries a launch, but avoid force-unwrapping.
                 if let launch = state.launch {
                     detailContent(for: launch)
                 } else {
@@ -172,7 +169,6 @@ struct LaunchDetailView<VM: LaunchDetailViewModelProtocol>: View {
         HStack(alignment: .top, spacing: UIConstants.Spacing.small) {
             Image(systemName: Constants.Icon.relatedNews)
                 .foregroundStyle(.secondary)
-                // Decorative, the row's title/site text already conveys "this is a news item".
                 .accessibilityHidden(true)
 
             VStack(alignment: .leading, spacing: UIConstants.Spacing.xSmall) {
@@ -192,7 +188,6 @@ struct LaunchDetailView<VM: LaunchDetailViewModelProtocol>: View {
             RoundedRectangle(cornerRadius: UIConstants.CornerRadius.card, style: .continuous)
                 .fill(Color(.secondarySystemGroupedBackground))
         )
-        // Merges title + site into a single announcement for this `Link` row instead of two.
         .accessibilityElement(children: .combine)
     }
 
@@ -205,8 +200,6 @@ struct LaunchDetailView<VM: LaunchDetailViewModelProtocol>: View {
             Text(value)
                 .font(.subheadline)
         }
-        // Merges the caption label and value into one announcement (e.g. "Rocket, Falcon 9
-        // Block 5") instead of two separate swipe stops per row.
         .accessibilityElement(children: .combine)
     }
 

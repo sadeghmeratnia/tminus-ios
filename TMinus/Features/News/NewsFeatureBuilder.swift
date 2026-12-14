@@ -7,14 +7,11 @@
 
 import Foundation
 import SwiftData
+import TMNetworking
 
 // MARK: - NewsFeatureBuilder
 
-/// `@MainActor`-isolated so `repository`'s lazy initialization, shared, mutable state read from
-/// two independent call sites (`makeCoordinator()` and `makeRepository()`, called directly by
-/// `AppCoordinator` for Launches' related-articles section), can never race. Every current call
-/// site already runs on the main actor; this makes that a compiler-enforced guarantee rather than
-/// a convention.
+/// `@MainActor` so the lazily-created shared `repository` cannot race.
 @MainActor
 final class NewsFeatureBuilder {
     struct Dependencies {
@@ -24,8 +21,7 @@ final class NewsFeatureBuilder {
 
     private let dependencies: Dependencies
 
-    /// Shared across every consumer (the News tab and any other feature, e.g. Launches' related
-    /// articles) so they all see the same repository instance rather than independent graphs.
+    /// Shared so every consumer sees the same repository instance.
     private lazy var repository: NewsRepositoryProtocol = {
         let remote = NetworkNewsRemoteDataSource(networkClient: dependencies.networkClient)
         let local = SwiftDataNewsLocalDataSource(container: dependencies.modelContainer)
