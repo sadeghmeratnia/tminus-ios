@@ -7,7 +7,17 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		AA11BB22CC33DD44EE550004 /* TMNetworking in Frameworks */ = {isa = PBXBuildFile; productRef = AA11BB22CC33DD44EE550002 /* TMNetworking */; };
+		AA11BB22CC33DD44EE550005 /* TMNetworking in Frameworks */ = {isa = PBXBuildFile; productRef = AA11BB22CC33DD44EE550003 /* TMNetworking */; };
+		18CA66DAF74EBD12203884B6 /* TMLocalization in Frameworks */ = {isa = PBXBuildFile; productRef = B57E5BADCB82C95B9F0299DD /* TMLocalization */; };
+		434CF07E3D60454573563AF5 /* TMCache in Frameworks */ = {isa = PBXBuildFile; productRef = D42C73F1B1A94875A56F31C4 /* TMCache */; };
+		60908210619BC16A2CA63D23 /* TMExtensions in Frameworks */ = {isa = PBXBuildFile; productRef = 6E5A099CAC5C5659B7AD0298 /* TMExtensions */; };
+		66F58CF77EAF9DAEB614FF11 /* TMLocalization in Frameworks */ = {isa = PBXBuildFile; productRef = CC939920F9FF0076FCDA343B /* TMLocalization */; };
+		7165DAA3725442CF5D8FB6BE /* TMCache in Frameworks */ = {isa = PBXBuildFile; productRef = 4BF614CDC547325264CE0CC2 /* TMCache */; };
 		720CF0382FA9C76D00723E83 /* TMinus.xctestplan in Resources */ = {isa = PBXBuildFile; fileRef = 720CF0372FA9C76D00723E83 /* TMinus.xctestplan */; };
+		A2639DD23AA50855E1C9EA81 /* TMExtensions in Frameworks */ = {isa = PBXBuildFile; productRef = 44B0153D935ED24C3EF33656 /* TMExtensions */; };
+		D12AF288FF7B5C360CD34373 /* TMCoordinator in Frameworks */ = {isa = PBXBuildFile; productRef = B7FE35454318D66EE5B9ED73 /* TMCoordinator */; };
+		D3D60374E5F76F08B03D8EF0 /* TMCoordinator in Frameworks */ = {isa = PBXBuildFile; productRef = D2F9492C4BC121BB8976FD45 /* TMCoordinator */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -37,16 +47,22 @@
 /* Begin PBXFileSystemSynchronizedRootGroup section */
 		7263B1DD2F98B4A900726F7E /* TMinus */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+			);
 			path = TMinus;
 			sourceTree = "<group>";
 		};
 		7263B1EB2F98B4AB00726F7E /* TMinusTests */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+			);
 			path = TMinusTests;
 			sourceTree = "<group>";
 		};
 		7263B1F52F98B4AB00726F7E /* TMinusUITests */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+			);
 			path = TMinusUITests;
 			sourceTree = "<group>";
 		};
@@ -57,6 +73,11 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				7165DAA3725442CF5D8FB6BE /* TMCache in Frameworks */,
+				60908210619BC16A2CA63D23 /* TMExtensions in Frameworks */,
+				D3D60374E5F76F08B03D8EF0 /* TMCoordinator in Frameworks */,
+				66F58CF77EAF9DAEB614FF11 /* TMLocalization in Frameworks */,
+				AA11BB22CC33DD44EE550004 /* TMNetworking in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -64,6 +85,11 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				434CF07E3D60454573563AF5 /* TMCache in Frameworks */,
+				A2639DD23AA50855E1C9EA81 /* TMExtensions in Frameworks */,
+				D12AF288FF7B5C360CD34373 /* TMCoordinator in Frameworks */,
+				18CA66DAF74EBD12203884B6 /* TMLocalization in Frameworks */,
+				AA11BB22CC33DD44EE550005 /* TMNetworking in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -118,6 +144,11 @@
 			);
 			name = TMinus;
 			packageProductDependencies = (
+				4BF614CDC547325264CE0CC2 /* TMCache */,
+				6E5A099CAC5C5659B7AD0298 /* TMExtensions */,
+				D2F9492C4BC121BB8976FD45 /* TMCoordinator */,
+				CC939920F9FF0076FCDA343B /* TMLocalization */,
+				AA11BB22CC33DD44EE550002 /* TMNetworking */,
 			);
 			productName = TMinus;
 			productReference = 7263B1DB2F98B4A900726F7E /* TMinus.app */;
@@ -141,6 +172,11 @@
 			);
 			name = TMinusTests;
 			packageProductDependencies = (
+				D42C73F1B1A94875A56F31C4 /* TMCache */,
+				44B0153D935ED24C3EF33656 /* TMExtensions */,
+				B7FE35454318D66EE5B9ED73 /* TMCoordinator */,
+				B57E5BADCB82C95B9F0299DD /* TMLocalization */,
+				AA11BB22CC33DD44EE550003 /* TMNetworking */,
 			);
 			productName = TMinusTests;
 			productReference = 7263B1E82F98B4AB00726F7E /* TMinusTests.xctest */;
@@ -163,8 +199,6 @@
 				7263B1F52F98B4AB00726F7E /* TMinusUITests */,
 			);
 			name = TMinusUITests;
-			packageProductDependencies = (
-			);
 			productName = TMinusUITests;
 			productReference = 7263B1F22F98B4AB00726F7E /* TMinusUITests.xctest */;
 			productType = "com.apple.product-type.bundle.ui-testing";
@@ -201,6 +235,13 @@
 			);
 			mainGroup = 7263B1D22F98B4A900726F7E;
 			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				D39AD613D7F836D5A9B44FCF /* XCLocalSwiftPackageReference "TMCache" */,
+				5520F48CB96851B9E7E6B75F /* XCLocalSwiftPackageReference "TMExtensions" */,
+				C7B2E35AE71C9C5625606E3A /* XCLocalSwiftPackageReference "TMCoordinator" */,
+				9E4DC32886CA9E745C8E2D60 /* XCLocalSwiftPackageReference "TMLocalization" */,
+				AA11BB22CC33DD44EE550001 /* XCLocalSwiftPackageReference "TMNetworking" */,
+			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = 7263B1DC2F98B4A900726F7E /* Products */;
 			projectDirPath = "";
@@ -591,6 +632,82 @@
 			defaultConfigurationName = Release;
 		};
 /* End XCConfigurationList section */
+
+/* Begin XCLocalSwiftPackageReference section */
+		5520F48CB96851B9E7E6B75F /* XCLocalSwiftPackageReference "TMExtensions" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = Packages/TMExtensions;
+		};
+		9E4DC32886CA9E745C8E2D60 /* XCLocalSwiftPackageReference "TMLocalization" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = Packages/TMLocalization;
+		};
+		C7B2E35AE71C9C5625606E3A /* XCLocalSwiftPackageReference "TMCoordinator" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = Packages/TMCoordinator;
+		};
+		D39AD613D7F836D5A9B44FCF /* XCLocalSwiftPackageReference "TMCache" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = Packages/TMCache;
+		};
+		AA11BB22CC33DD44EE550001 /* XCLocalSwiftPackageReference "TMNetworking" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = Packages/TMNetworking;
+		};
+/* End XCLocalSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		44B0153D935ED24C3EF33656 /* TMExtensions */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 5520F48CB96851B9E7E6B75F /* XCLocalSwiftPackageReference "TMExtensions" */;
+			productName = TMExtensions;
+		};
+		4BF614CDC547325264CE0CC2 /* TMCache */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = D39AD613D7F836D5A9B44FCF /* XCLocalSwiftPackageReference "TMCache" */;
+			productName = TMCache;
+		};
+		6E5A099CAC5C5659B7AD0298 /* TMExtensions */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 5520F48CB96851B9E7E6B75F /* XCLocalSwiftPackageReference "TMExtensions" */;
+			productName = TMExtensions;
+		};
+		B57E5BADCB82C95B9F0299DD /* TMLocalization */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 9E4DC32886CA9E745C8E2D60 /* XCLocalSwiftPackageReference "TMLocalization" */;
+			productName = TMLocalization;
+		};
+		B7FE35454318D66EE5B9ED73 /* TMCoordinator */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = C7B2E35AE71C9C5625606E3A /* XCLocalSwiftPackageReference "TMCoordinator" */;
+			productName = TMCoordinator;
+		};
+		CC939920F9FF0076FCDA343B /* TMLocalization */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 9E4DC32886CA9E745C8E2D60 /* XCLocalSwiftPackageReference "TMLocalization" */;
+			productName = TMLocalization;
+		};
+		D2F9492C4BC121BB8976FD45 /* TMCoordinator */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = C7B2E35AE71C9C5625606E3A /* XCLocalSwiftPackageReference "TMCoordinator" */;
+			productName = TMCoordinator;
+		};
+		D42C73F1B1A94875A56F31C4 /* TMCache */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = D39AD613D7F836D5A9B44FCF /* XCLocalSwiftPackageReference "TMCache" */;
+			productName = TMCache;
+		};
+		AA11BB22CC33DD44EE550002 /* TMNetworking */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = AA11BB22CC33DD44EE550001 /* XCLocalSwiftPackageReference "TMNetworking" */;
+			productName = TMNetworking;
+		};
+		AA11BB22CC33DD44EE550003 /* TMNetworking */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = AA11BB22CC33DD44EE550001 /* XCLocalSwiftPackageReference "TMNetworking" */;
+			productName = TMNetworking;
+		};
+/* End XCSwiftPackageProductDependency section */
 	};
 	rootObject = 7263B1D32F98B4A900726F7E /* Project object */;
 }
