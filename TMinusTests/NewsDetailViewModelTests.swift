@@ -6,6 +6,7 @@
 //
 
 import Foundation
+import TMNetworking
 import Testing
 @testable import TMinus
 
@@ -46,8 +47,7 @@ struct NewsDetailViewModelTests {
             fetchNewsArticleDetailUseCase: FetchNewsArticleDetailUseCase(repository: repository)
         )
 
-        // No `.onAppear` yet, phase is still `.idle`, not `.error`, so `.retry` must be a
-        // complete no-op.
+        // Before `.onAppear` the phase is `.idle`, so `.retry` is a no-op.
         viewModel.onTrigger(.retry)
         try await Task.sleep(for: .nanoseconds(50_000_000))
 
@@ -96,8 +96,7 @@ struct NewsDetailViewModelTests {
             fetchNewsArticleDetailUseCase: FetchNewsArticleDetailUseCase(repository: repository)
         )
 
-        // No `.onAppear` yet, phase is still `.idle`, not `.loaded`, so `.refresh` must be a
-        // complete no-op.
+        // Before `.onAppear` the phase is `.idle`, so `.refresh` is a no-op.
         viewModel.onTrigger(.refresh)
         try await Task.sleep(for: .nanoseconds(50_000_000))
 

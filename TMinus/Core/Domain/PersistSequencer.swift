@@ -7,8 +7,7 @@ import Foundation
 
 // MARK: - PersistSequencer
 
-/// Stops a slow, older fetch from overwriting a newer result in the local cache.
-/// Each logical resource should have its own sequencer.
+/// Stops a slow, older fetch from overwriting a newer cached result; use one per resource.
 actor PersistSequencer {
     private var nextTicket = 0
     private var lastPersistedTicket = 0

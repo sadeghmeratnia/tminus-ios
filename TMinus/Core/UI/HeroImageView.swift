@@ -7,11 +7,7 @@
 
 import SwiftUI
 
-/// A full-width, fixed-height hero image for a detail screen's header, `LaunchDetailView` and
-/// `NewsDetailView` previously each hand-rolled an identical `AsyncImage` block that collapsed
-/// `.failure` and `.empty` into the same bare tinted rectangle, unlike `MediaCardView`'s
-/// thumbnail, which explicitly shows a "broken photo" icon on `.failure`. This gives detail
-/// screens the same explicit failure state, and removes the duplication between the two.
+/// Full-width, fixed-height hero image for detail screens.
 struct HeroImageView: View {
     let imageURL: URL?
 
@@ -20,8 +16,7 @@ struct HeroImageView: View {
             .frame(maxWidth: .infinity)
             .frame(height: UIConstants.Layout.heroHeight)
             .clipShape(RoundedRectangle(cornerRadius: UIConstants.CornerRadius.card, style: .continuous))
-            // Purely decorative, the screen's title/metadata already follow immediately below,
-            // so an unlabelled "Image" would only add noise.
+            // Decorative; the title follows immediately.
             .accessibilityHidden(true)
     }
 }

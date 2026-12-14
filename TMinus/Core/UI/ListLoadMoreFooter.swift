@@ -6,10 +6,9 @@
 //
 
 import SwiftUI
+import TMLocalization
 
-/// Renders the trailing pagination state of any list, a spinner while the next page loads, an
-/// error+retry footer if it failed, or nothing while idle. Shared so the branching itself (not
-/// just the error footer's layout) isn't reimplemented per feature list.
+/// Trailing pagination state of a list: spinner, error with retry, or nothing.
 struct ListLoadMoreFooter: View {
     let isLoadingMore: Bool
     let loadMoreError: String?
@@ -18,10 +17,7 @@ struct ListLoadMoreFooter: View {
 
     var body: some View {
         if isLoadingMore {
-            // Labeled, unlike a bare `ProgressView()`, `ListScreenScaffold`'s initial-load
-            // spinner already carries a localized title VoiceOver announces; this pagination
-            // footer's spinner previously didn't, so a VoiceOver user scrolling to the bottom of
-            // a list got no announcement that more items were loading.
+            // Labeled so VoiceOver announces that more items are loading.
             ProgressView(L10n.Common.loadingMore)
                 .frame(maxWidth: .infinity)
         } else if let loadMoreError {

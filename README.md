@@ -18,8 +18,10 @@ Each feature (`Launches`, `News`) is organized into three layers:
   repository, so a feature's business rules have somewhere to live if they grow past "call the
   repository."
 - **Presentation**: a `State`/`Action`/`Effect` reducer (pure, testable in isolation) paired with
-  a `@MainActor` ViewModel that translates UI `Trigger`s into `Action`s, runs the `Effect`s a
-  reducer step returns, and republishes the resulting `State` for SwiftUI. Shared plumbing all
+  a `@MainActor @Observable` ViewModel that translates UI `Trigger`s into `Action`s, runs the
+  `Effect`s a reducer step returns, and exposes the resulting `State` to SwiftUI. Paginated,
+  searchable lists share one `PagedListViewModel`, configured per screen by a small
+  `PagedListFeature` (trigger mapping, data fetch). Shared plumbing all
   features build on lives in `Core/Presentation`: `ListPhase`/`DetailPhase` (the loading/loaded/
   error state machine), `ListLoadGenerations`/`LoadGeneration` (guards against a superseded
   request's response clobbering newer state), and `TaskCoordinator` (tracks and cancels the named
@@ -31,8 +33,8 @@ driving a `StackCoordinator`-managed `NavigationStack` via a feature-specific `D
 
 `Core/DI/AppContainer.swift` is the composition root, it's where concrete `URLSessionNetworkClient`,
 `ModelContainer`, repositories, use cases, and coordinators actually get wired together.
-`TMinusApp.bootstrap()` builds one `AppContainer` at launch (see `TMinusApp.swift` for how a
-failed bootstrap, e.g. an unrecoverable SwiftData store, is surfaced instead of crashing).
+`AppContainer.live()` builds one container at launch (see `TMinusApp.swift` for how a failed
+launch, e.g. an unrecoverable SwiftData store, is surfaced instead of crashing).
 
 ### Adding a new feature
 

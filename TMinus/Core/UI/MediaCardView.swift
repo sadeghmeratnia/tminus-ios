@@ -7,11 +7,7 @@
 
 import SwiftUI
 
-/// Shared chrome for a tappable list row with a leading thumbnail, background, border, corner
-/// radius, the `AsyncImage` phase-switch and placeholder, and the accessibility-combine grouping.
-/// `LaunchCardView` and `NewsCardView` were previously two independent, structurally-identical
-/// implementations of exactly this; only the trailing info content actually differs per feature,
-/// so that's the one thing left as a parameter.
+/// Tappable list row with a leading thumbnail; the trailing info content is a parameter.
 struct MediaCardView<Content: View>: View {
     let imageURL: URL?
     @ViewBuilder let content: () -> Content
@@ -25,9 +21,7 @@ struct MediaCardView<Content: View>: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(backgroundView)
         .overlay(overlayView)
-        // Merges the info content into a single VoiceOver announcement instead of several
-        // separate swipe stops for what's really one tappable row; the thumbnail is hidden below
-        // rather than combined, since it has no accessible description of its own.
+        // Combines the info into one VoiceOver element; the thumbnail is hidden.
         .accessibilityElement(children: .combine)
     }
 
@@ -45,9 +39,7 @@ struct MediaCardView<Content: View>: View {
         RemoteImagePhaseView(imageURL: imageURL)
             .frame(width: UIConstants.Layout.thumbnailSize, height: UIConstants.Layout.thumbnailSize)
             .clipShape(RoundedRectangle(cornerRadius: UIConstants.CornerRadius.image, style: .continuous))
-            // Purely decorative, the API gives no alt text for these images, and the row's
-            // title is already announced from the info content, so an unlabelled "Image" would
-            // only add noise.
+            // Decorative; the title is already announced.
             .accessibilityHidden(true)
     }
 }

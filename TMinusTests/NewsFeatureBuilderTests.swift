@@ -8,6 +8,8 @@
 import Foundation
 import SwiftData
 import SwiftUI
+import TMCoordinator
+import TMNetworking
 import Testing
 @testable import TMinus
 
@@ -43,10 +45,7 @@ struct NewsFeatureBuilderTests {
 
         let repository = builder.makeRepository()
 
-        // NoopNetworkClient always throws and the local cache starts empty, this just proves
-        // the repository is wired to the injected network client rather than crashing or
-        // silently no-op'ing, mirroring how LaunchesFeatureBuilder consumes this exact repository
-        // for its Related News use case.
+        // The repository is wired to the injected network client.
         await #expect(throws: NetworkFeatureError.self) {
             try await repository.fetchArticles(query: NewsListQuery(fetchPolicy: .networkOnly))
         }

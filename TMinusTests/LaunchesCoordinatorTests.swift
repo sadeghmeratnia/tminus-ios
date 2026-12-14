@@ -7,6 +7,7 @@
 
 import Foundation
 import SwiftUI
+import TMCoordinator
 import Testing
 @testable import TMinus
 
@@ -76,8 +77,7 @@ struct LaunchesCoordinatorTests {
     func makeRootViewBuildsRootView() {
         let coordinator = Self.makeCoordinator()
         _ = coordinator.makeRootView()
-        // Constructing the root view must not crash and must be reachable via the
-        // coordinator's own navigation state, exercised implicitly by not throwing/trapping.
+        // Constructing the root view must not crash.
         #expect(coordinator.path.isEmpty)
     }
 }

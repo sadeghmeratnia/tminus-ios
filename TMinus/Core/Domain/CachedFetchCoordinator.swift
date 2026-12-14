@@ -4,12 +4,15 @@
 //
 
 import Foundation
+import TMNetworking
 
 // MARK: - CachedFetchCoordinator
 
 /// Handles the shared cache, network and persistence flow for repository list requests.
 /// Detail requests stay in their repositories because their cache and error handling differ.
 enum CachedFetchCoordinator {
+    // Each parameter is a distinct step of the flow.
+    // swiftlint:disable:next function_parameter_count
     static func fetch<Item: Sendable, Wrapped: Sendable>(
         fetchPolicy: FetchPolicy,
         maxAge: TimeInterval,

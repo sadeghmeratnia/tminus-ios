@@ -6,6 +6,7 @@
 //
 
 import Foundation
+import TMNetworking
 import Testing
 @testable import TMinus
 
@@ -104,11 +105,7 @@ private extension LaunchRemoteDataSourceTests {
 
 // MARK: - MockRemoteNetworkClient
 
-// `nonisolated(unsafe)` on every stored property: this mock is configured synchronously before
-// the test's single sequential `await` call exercises it, never touched from two tasks at once,
-// the same rationale as the local `nonisolated(unsafe) var` counters elsewhere in this test
-// target, just at the property level since `NetworkClientProtocol: Sendable` requires this class
-// to conform too.
+// // `nonisolated(unsafe)`: configured before use and never touched from two tasks at once.
 private final class MockRemoteNetworkClient: NetworkClientProtocol {
     nonisolated(unsafe) var dataResponse = Data()
     nonisolated(unsafe) var error: Error?

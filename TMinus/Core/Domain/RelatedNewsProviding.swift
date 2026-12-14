@@ -6,17 +6,16 @@
 //
 
 import Foundation
+import TMNetworking
 
 // MARK: - RelatedNewsProviding
 
-/// The small piece of the News repository that Launches needs for related articles.
-/// It lives in Core so neither feature has to depend on the other.
+/// News repository subset Launches needs for related articles, kept in Core to avoid a feature dependency.
 protocol RelatedNewsProviding: Sendable {
     func fetchRelatedArticles(launchID: String, limit: Int, fetchPolicy: FetchPolicy) async throws -> [NewsArticle]
 }
 
 extension RelatedNewsProviding {
-    /// Uses the cache by default for normal and best-effort loads.
     func fetchRelatedArticles(launchID: String, limit: Int) async throws -> [NewsArticle] {
         try await fetchRelatedArticles(launchID: launchID, limit: limit, fetchPolicy: .useCache)
     }

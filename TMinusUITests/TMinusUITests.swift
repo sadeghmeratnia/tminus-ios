@@ -66,7 +66,6 @@ final class TMinusUITests: XCTestCase {
 
     @MainActor
     func testLaunchPerformance() {
-        // This measures how long it takes to launch your application.
         measure(metrics: [XCTApplicationLaunchMetric()]) {
             XCUIApplication().launch()
         }

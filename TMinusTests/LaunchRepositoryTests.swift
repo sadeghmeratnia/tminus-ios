@@ -6,6 +6,7 @@
 //
 
 import Foundation
+import TMNetworking
 import Testing
 @testable import TMinus
 
@@ -204,11 +205,7 @@ private extension LaunchRepositoryTests {
     }
 }
 
-// `nonisolated(unsafe)` on every stored property: this mock is configured synchronously before
-// each test's sequential `await` calls exercise it, never touched from two tasks at once, the
-// same rationale as the local `nonisolated(unsafe) var` counters elsewhere in this test target,
-// just at the property level since `LaunchRemoteDataSource: Sendable` requires this class to
-// conform too.
+// // `nonisolated(unsafe)`: configured before use and never touched from two tasks at once.
 private final class MockLaunchRemoteDataSource: LaunchRemoteDataSource {
     nonisolated(unsafe) var upcomingResponse = LaunchesResponseDTO(count: nil, next: nil, previous: nil, results: [])
     nonisolated(unsafe) var previousResponse = LaunchesResponseDTO(count: nil, next: nil, previous: nil, results: [])

@@ -21,8 +21,7 @@ struct PagedResult<Item: Sendable>: Sendable {
          currentPage: Int = 1,
          totalCount: Int? = nil,
          nextPage: Int? = nil,
-         previousPage: Int? = nil)
-    {
+         previousPage: Int? = nil) {
         self.items = items
         self.currentPage = currentPage
         self.totalCount = totalCount
@@ -34,9 +33,7 @@ struct PagedResult<Item: Sendable>: Sendable {
 extension PagedResult: Equatable where Item: Equatable {}
 
 extension PagedResult {
-    /// Builds pagination for cached rows, which do not include the server's pagination metadata.
-    /// A non-empty cache result stays optimistic about the next page; the network confirms it on
-    /// the next load. This avoids hiding later pages when mapping drops an invalid row.
+    /// Cached rows carry no pagination metadata; a non-empty result assumes a next page until the network confirms.
     static func fromCachePage(items: [Item], page: Int) -> PagedResult<Item> {
         PagedResult(
             items: items,

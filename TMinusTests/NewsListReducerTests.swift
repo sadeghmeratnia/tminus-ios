@@ -6,6 +6,7 @@
 //
 
 import Foundation
+import TMNetworking
 import Testing
 @testable import TMinus
 
@@ -180,11 +181,7 @@ enum NewsListReducerTests {
 
     @Test("A response for a superseded generation with matching search text is dropped")
     static func staleGenerationResponseIsDropped() {
-        // Two overlapping refreshes (e.g. rapid pull-to-refresh) share the same search text, so
-        // only the generation guard, not the existing searchText check, can tell them apart.
-        // The reducer's own `.refresh` guard now blocks a second refresh while one is in flight,
-        // so this drives the state transition directly via `startingRefresh()` (the same call
-        // the reducer itself makes) to exercise the generation guard in isolation.
+        // Overlapping refreshes with the same search text; only the generation guard tells them apart.
         let loadedState = NewsListState(
             articles: [makeArticle(id: "existing")],
             searchText: "",
@@ -276,9 +273,7 @@ enum NewsListReducerTests {
         #expect(errorPresentation == .initial)
     }
 
-    // See `LaunchListReducerTests.retryRestartsInitialLoadFromEmptyLoadedState`, mirrors the
-    // same fix for News: `ListScreenScaffold` surfaces retry on `.empty` too, which covers
-    // `.loaded` with no articles (e.g. a zero-result search), not just `.error`.
+    // Retry also applies to `.loaded` with no articles.
     @Test("Retry restarts an initial load from a genuinely-empty loaded state")
     static func retryRestartsInitialLoadFromEmptyLoadedState() {
         let state = NewsListState(articles: [], searchText: "no matches", pagination: .initial, phase: .loaded)
@@ -348,9 +343,7 @@ enum NewsListReducerTests {
         #expect(result.effect == nil)
     }
 
-    // See `LaunchListReducerTests`'s equivalent, a task that doesn't observe cancellation in
-    // time can still resolve after `cancelInFlightWork()` already reverted `phase`, and without
-    // `.cancelled` also bumping the generation that late response would resurrect stale state.
+    // A late response after cancellation must not resurrect stale state.
     @Test("Cancelling an in-flight load invalidates its generation, so a late response is dropped")
     static func cancellingInvalidatesGenerationForLateResponse() {
         let (loadingState, generation) = NewsListState(

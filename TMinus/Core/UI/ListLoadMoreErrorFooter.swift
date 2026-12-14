@@ -7,8 +7,7 @@
 
 import SwiftUI
 
-/// Footer for a failed pagination (load-more) request. Shared by any list screen instead of
-/// each feature reimplementing the same message + retry layout.
+/// Footer for a failed load-more request.
 struct ListLoadMoreErrorFooter: View {
     let message: String
     let retryTitle: String

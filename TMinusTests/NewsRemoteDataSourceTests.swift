@@ -6,6 +6,7 @@
 //
 
 import Foundation
+import TMNetworking
 import Testing
 @testable import TMinus
 
@@ -93,11 +94,7 @@ private extension NewsRemoteDataSourceTests {
 
 // MARK: - MockRemoteNetworkClient
 
-// `nonisolated(unsafe)` on every stored property: this mock is configured synchronously before
-// the test's single sequential `await` call exercises it, never touched from two tasks at once,
-// the same rationale as the local `nonisolated(unsafe) var` counters elsewhere in this test
-// target, just at the property level since `NetworkClientProtocol: Sendable` requires this class
-// to conform too.
+// // `nonisolated(unsafe)`: configured before use and never touched from two tasks at once.
 private final class MockRemoteNetworkClient: NetworkClientProtocol {
     nonisolated(unsafe) var dataResponse = Data()
     nonisolated(unsafe) var error: Error?
@@ -115,9 +112,7 @@ private final class MockRemoteNetworkClient: NetworkClientProtocol {
         let data = try await requestData(endpoint: endpoint, cachePolicy: cachePolicy)
         let decoder = JSONDecoder()
         decoder.keyDecodingStrategy = .convertFromSnakeCase
-        // Mirrors the strategy actually configured in `TMinusApp`/`AppContainer`, using plain
-        // `.iso8601` here would let this mock silently accept a fractional-second timestamp
-        // format its production counterpart can't.
+        // Uses the production date strategy; plain `.iso8601` would accept formats production rejects.
         decoder.dateDecodingStrategy = .flexibleISO8601
         return try decoder.decode(type, from: data)
     }

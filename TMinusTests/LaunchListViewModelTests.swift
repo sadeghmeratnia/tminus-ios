@@ -6,6 +6,7 @@
 //
 
 import Foundation
+import TMNetworking
 import Testing
 @testable import TMinus
 
@@ -137,10 +138,7 @@ struct LaunchListViewModelTests {
 
     @Test("a second refresh trigger while one is already in flight is a no-op")
     func secondRefreshWhileInFlightIsANoOp() async throws {
-        // `LaunchListReducer.refresh` now guards against firing while `.loading(.refresh)` is
-        // already the phase (see `LaunchListReducerTests.refreshIsANoOpWhileAlreadyRefreshing`),
-        // so two rapid `.refresh` triggers produce exactly one network request rather than a
-        // race between two in-flight loads.
+        // Two rapid `.refresh` triggers produce one request.
         let repository = MockLaunchRepository()
         await repository.setUpcomingHandler { query, callIndex in
             if callIndex == 1 {
@@ -185,8 +183,7 @@ struct LaunchListViewModelTests {
         }
         let queriesAfterFirstSearch = await repository.upcomingQueries
 
-        // Typing away and back to the exact text that's already loaded must not clear the
-        // currently-displayed results or issue another network call for it.
+        // Retyping the already-loaded text keeps the results and issues no call.
         viewModel.onTrigger(.searchTextChanged("falcons"))
         viewModel.onTrigger(.searchTextChanged("falcon"))
         try await Task.sleep(for: .milliseconds(600))
@@ -217,8 +214,7 @@ struct LaunchListViewModelTests {
             return false
         }
 
-        // Retyping the exact same text that just failed must re-dispatch the search rather
-        // than being silently swallowed as "already loaded".
+        // Retyping text that just failed re-dispatches the search.
         viewModel.onTrigger(.searchTextChanged("falcon"))
         try await waitUntil {
             viewModel.state.phase == .loaded && viewModel.state.launches.map(\.id) == ["falcon"]
@@ -287,7 +283,7 @@ struct LaunchListViewModelTests {
             case 2:
                 throw NetworkFeatureError.networkUnavailable
             case 3:
-                // Slow refresh: still in flight when retry-load-more fires.
+                // Slow refresh still in flight when retry-load-more fires.
                 try await Task.sleep(for: .nanoseconds(300_000_000))
                 return PagedResult(
                     items: [Self.makeLaunch(id: "fresh")],

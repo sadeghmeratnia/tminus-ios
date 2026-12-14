@@ -6,6 +6,7 @@
 //
 
 import Foundation
+import TMNetworking
 import Testing
 @testable import TMinus
 
@@ -50,8 +51,7 @@ struct LaunchDetailViewModelTests {
             fetchRelatedNewsUseCase: FetchRelatedNewsUseCase(relatedNewsProvider: newsRepository)
         )
 
-        // No `.onAppear` yet, phase is still `.idle`, not `.error`, so `.retry` must be a
-        // complete no-op: no launch request, and no related-news request either.
+        // Before `.onAppear` the phase is `.idle`, so `.retry` is a no-op.
         viewModel.onTrigger(.retry)
         try await Task.sleep(for: .nanoseconds(50_000_000))
 
@@ -250,9 +250,7 @@ struct LaunchDetailViewModelTests {
             fetchRelatedNewsUseCase: FetchRelatedNewsUseCase(relatedNewsProvider: newsRepository)
         )
 
-        // No `.onAppear` yet, phase is still `.idle`, so `.refresh` must be a complete no-op:
-        // no launch request, and no related-news request either (rather than a refresh reloading
-        // related news while the main content never even started loading).
+        // Before `.onAppear` the phase is `.idle`, so `.refresh` is a no-op.
         viewModel.onTrigger(.refresh)
         try await Task.sleep(for: .nanoseconds(50_000_000))
 
@@ -411,9 +409,7 @@ actor MockNewsRepository: NewsRepositoryProtocol {
         shouldThrow = value
     }
 
-    /// Overrides the plain `relatedArticles`/`shouldThrow` behavior with a per-call-count async
-    /// closure, so a test can make an earlier call resolve *after* a later one, e.g. to prove a
-    /// stale related-news response can't clobber a newer one once it's applied.
+    /// Per-call async closure so an earlier call can resolve after a later one.
     func setHandler(_ handler: @escaping @Sendable (Int) async throws -> [NewsArticle]) {
         self.handler = handler
     }

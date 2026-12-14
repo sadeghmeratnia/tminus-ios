@@ -6,6 +6,7 @@
 //
 
 import Foundation
+import TMNetworking
 import Testing
 @testable import TMinus
 
@@ -95,13 +96,11 @@ enum NewsRepositoryTests {
         let dataSource = MockNewsRemoteDataSource()
         dataSource.detailResponse = Self.makeArticleDTO(id: 8, url: "")
         let localDataSource = MockNewsLocalDataSource()
-        // Stale-only: the primary cache check must miss so the remote fetch (which will fail to
-        // decode) actually runs, then the fallback read is what saves it.
+        // Stale-only: the primary check misses, the remote fails, the fallback read saves it.
         await localDataSource.setStaleDetail(Self.makeArticle(id: "cached-1"))
         let repository = NewsRepository(remoteDataSource: dataSource, localDataSource: localDataSource)
 
-        // A decode failure must get the same stale-cache safety net as a network failure,
-        // previously it short-circuited past the fallback entirely.
+        // A decode failure gets the same stale-cache fallback as a network failure.
         let article = try await repository.fetchArticleDetail(id: "cached-1", fetchPolicy: .useCache)
 
         #expect(article.id == "cached-1")
@@ -112,8 +111,6 @@ enum NewsRepositoryTests {
         let dataSource = MockNewsRemoteDataSource()
         dataSource.detailError = NetworkError.transport(URLError(.notConnectedToInternet))
         let localDataSource = MockNewsLocalDataSource()
-        // Stale-only, so this genuinely exercises "primary cache misses, remote fails, fallback
-        // saves it" rather than trivially succeeding via the primary cache check alone.
         await localDataSource.setStaleDetail(Self.makeArticle(id: "cached-1"))
         let repository = NewsRepository(remoteDataSource: dataSource, localDataSource: localDataSource)
 
@@ -225,11 +222,7 @@ private extension NewsRepositoryTests {
     }
 }
 
-// `nonisolated(unsafe)` on every stored property: this mock is configured synchronously before
-// each test's sequential `await` calls exercise it, never touched from two tasks at once, the
-// same rationale as the local `nonisolated(unsafe) var` counters elsewhere in this test target,
-// just at the property level since `NewsRemoteDataSource: Sendable` requires this class to
-// conform too.
+// // `nonisolated(unsafe)`: configured before use and never touched from two tasks at once.
 private final class MockNewsRemoteDataSource: NewsRemoteDataSource {
     nonisolated(unsafe) var articlesResponse = NewsResponseDTO(count: nil, next: nil, previous: nil, results: [])
     nonisolated(unsafe) var detailResponse = NewsRepositoryTests.makeArticleDTO(id: 0)
@@ -281,10 +274,7 @@ private actor MockNewsLocalDataSource: NewsLocalDataSource {
         detail = article
     }
 
-    /// Only returned when queried with `maxAge: nil`, matches the real `NewsLocalDataSource`
-    /// contract (a fresh, TTL-bound read misses; only the "any age" fallback read hits), so a
-    /// test can actually distinguish "the primary cache check missed and the fallback saved it"
-    /// from "the primary cache check already returned an answer."
+    /// Returned only for `maxAge: nil`, like the real fallback read.
     func setStaleDetail(_ article: NewsArticle) {
         staleDetail = article
     }

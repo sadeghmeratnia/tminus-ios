@@ -7,9 +7,7 @@
 
 import SwiftUI
 
-/// Renders the loading/error/empty states shared by every paginated list screen, deferring to
-/// `content` only once `phase` is `.content`. Shared so a feature's list view only has to define
-/// what its populated list looks like, not re-derive the same three placeholder screens.
+/// Renders the loading, error and empty states shared by paginated list screens.
 struct ListScreenScaffold<Item, Content: View>: View {
     let phase: ListContentPhase<Item>
     let loadingTitle: String
@@ -17,11 +15,7 @@ struct ListScreenScaffold<Item, Content: View>: View {
     let emptyTitle: String
     let emptyDescription: String
     let emptyIcon: String
-    /// Retries the load that produced this full-screen error or empty state, paired with its
-    /// button's title as one value so a caller can't supply one half without the other, `nil`
-    /// (the default) omits the retry button entirely. Also surfaced on `.empty`: a genuinely
-    /// empty (or stale-empty-cache) result would otherwise have no way to force a refresh short
-    /// of navigating away and back, since `.refreshable` only applies once `phase` is `.content`.
+    /// Retry action with its button title; `nil` omits the button.
     var retry: (title: String, action: () -> Void)?
     @ViewBuilder let content: () -> Content
 
@@ -45,9 +39,7 @@ struct ListScreenScaffold<Item, Content: View>: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity)
 
         case .empty:
-            // A genuinely-empty result (or a stale empty cache from just before new items became
-            // available) otherwise has no way to force a refresh short of switching tabs or
-            // backgrounding the app, `.refreshable` is only attached once `phase` is `.content`.
+            // Offers retry when empty too, since `.refreshable` only applies to `.content`.
             ContentUnavailableView {
                 Label(emptyTitle, systemImage: emptyIcon)
             } description: {
@@ -68,13 +60,10 @@ struct ListScreenScaffold<Item, Content: View>: View {
 
 // MARK: - Constants
 
-/// Not nested inside `ListScreenScaffold` (unlike most other views' `Constants`), it's generic,
-/// and a generic type can't declare `static let` stored properties.
+/// Not nested because generic types can't have stored static properties.
 private enum Constants {
     enum AccessibilityID {
-        /// Shared across the `.error`/`.empty` retry buttons, the two are mutually exclusive
-        /// phases of the same screen, so a UI test targeting "the retry button" on whichever
-        /// screen is currently visible never needs to disambiguate between them.
+        /// Shared by the error and empty retry buttons so UI tests target one identifier.
         static let retryButton = "listScreenScaffoldRetryButton"
     }
 }

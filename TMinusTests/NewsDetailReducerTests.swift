@@ -6,6 +6,7 @@
 //
 
 import Foundation
+import TMNetworking
 import Testing
 @testable import TMinus
 
@@ -75,8 +76,7 @@ enum NewsDetailReducerTests {
     @Test("A response from a superseded generation is dropped")
     static func staleGenerationResponseIsDropped() {
         let article = makeArticle(id: "article-1")
-        // Two loads have started (generation 2 is current); a response tagged for the
-        // first (generation 1) arrives late and must not clobber the newer in-flight load.
+        // A late response tagged generation 1 must not clobber the generation 2 load.
         let state = makeState(article: nil, phase: .loading, generation: 2)
 
         let result = NewsDetailReducer.reduce(
@@ -193,8 +193,7 @@ enum NewsDetailReducerTests {
         #expect(result.effect == nil)
     }
 
-    // See `LaunchDetailReducerTests`'s equivalent, a late response from a task that didn't
-    // observe cancellation in time must be rejected by the generation guard, not resurrect state.
+    // A late response after cancellation is rejected by the generation guard.
     @Test("Cancelling invalidates the load generation, so a late response is dropped")
     static func cancellingInvalidatesGenerationForLateResponse() {
         let (loadingState, generation) = makeState(article: nil, phase: .idle, generation: 0).startingLoad()
@@ -217,8 +216,7 @@ enum NewsDetailReducerTests {
         let idleState = makeState(article: nil, phase: .idle, generation: 0)
         #expect(NewsDetailReducer.reduce(state: idleState, action: .cancelled).state == idleState)
 
-        // `.refresh` never moves `phase` away from `.loaded`, a refresh cancelled mid-flight
-        // needs no phase change at all.
+        // `.refresh` never leaves `.loaded`, so a cancelled refresh changes no phase.
         let refreshingState = makeState(article: article, phase: .loaded, generation: 1)
         #expect(NewsDetailReducer.reduce(state: refreshingState, action: .cancelled).state == refreshingState)
 

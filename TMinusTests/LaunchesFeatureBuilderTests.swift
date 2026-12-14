@@ -8,6 +8,8 @@
 import Foundation
 import SwiftData
 import SwiftUI
+import TMCoordinator
+import TMNetworking
 import Testing
 @testable import TMinus
 
@@ -54,8 +56,7 @@ private extension LaunchesFeatureBuilderTests {
 
 // MARK: - NoopNetworkClient
 
-/// A network client that never actually issues a request, sufficient for builder/coordinator
-/// wiring tests, which only need the dependency graph to construct, not to fetch real data.
+/// Network client that never issues a request; enough for wiring tests.
 final class NoopNetworkClient: NetworkClientProtocol, Sendable {
     func requestData(endpoint _: Endpoint, cachePolicy _: FetchPolicy) async throws -> Data {
         throw NetworkError.invalidResponse

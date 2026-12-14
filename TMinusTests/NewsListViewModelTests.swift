@@ -6,6 +6,7 @@
 //
 
 import Foundation
+import TMNetworking
 import Testing
 @testable import TMinus
 
@@ -105,8 +106,7 @@ struct NewsListViewModelTests {
         }
         let queriesAfterFirstSearch = await repository.queries
 
-        // Typing away and back to the exact text that's already loaded must not clear the
-        // currently-displayed results or issue another network call for it.
+        // Retyping the already-loaded text keeps the results and issues no call.
         viewModel.onTrigger(.searchTextChanged("moons"))
         viewModel.onTrigger(.searchTextChanged("moon"))
         try await Task.sleep(for: .milliseconds(600))
@@ -137,8 +137,7 @@ struct NewsListViewModelTests {
             return false
         }
 
-        // Retyping the exact same text that just failed must re-dispatch the search rather
-        // than being silently swallowed as "already loaded".
+        // Retyping text that just failed re-dispatches the search.
         viewModel.onTrigger(.searchTextChanged("moon"))
         try await waitUntil {
             viewModel.state.phase == .loaded && viewModel.state.articles.map(\.id) == ["moon"]

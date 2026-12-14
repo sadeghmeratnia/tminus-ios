@@ -29,9 +29,7 @@ struct LaunchLocalModelMapperTests {
         #expect(roundTripped.status == status)
     }
 
-    // Simulates a schema migration or corrupted row: a `statusCode` string on disk that doesn't
-    // match any `PersistedStatusCode` case (e.g. left over from a renamed case, or written by a
-    // future app version this one doesn't understand yet).
+    // A persisted `statusCode` matching no `PersistedStatusCode` case, e.g. a corrupted row.
     @Test("An unrecognized persisted statusCode falls back to .unknown rather than crashing or defaulting silently")
     func unrecognizedPersistedStatusCodeFallsBackToUnknown() {
         let launch = Self.makeLaunch(status: .go)

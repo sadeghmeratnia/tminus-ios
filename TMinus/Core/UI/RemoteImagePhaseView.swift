@@ -6,6 +6,7 @@
 //
 
 import SwiftUI
+import TMNetworking
 import UIKit
 
 /// Shared loading, failure and placeholder states for card and hero images.
@@ -18,9 +19,7 @@ struct RemoteImagePhaseView: View {
 
     var body: some View {
         content
-            // Re-runs (and cancels any in-flight fetch for the previous URL) whenever `imageURL`
-            // changes, e.g. a recycled list row bound to a new item, rather than leaving a
-            // stale fetch racing to overwrite this row's now-current image.
+            // Re-runs and cancels the previous fetch when `imageURL` changes.
             .task(id: imageURL) {
                 await load()
             }
@@ -61,10 +60,7 @@ struct RemoteImagePhaseView: View {
         do {
             let data = try await imageDataLoader.data(for: imageURL)
             guard let uiImage = await decodeImage(from: data) else {
-                // Checked here too, not just on the success path below: `imageDataLoader.data`
-                // can return (e.g. served from cache) after this task was already superseded by
-                // a newer `imageURL`, and a decode failure on that stale data must not clobber
-                // the phase a newer, still-running `load()` may have already committed.
+                // A stale task must not overwrite the phase of a newer load.
                 try Task.checkCancellation()
                 phase = .failure
                 return
@@ -79,9 +75,7 @@ struct RemoteImagePhaseView: View {
     }
 }
 
-/// Runs off the MainActor so decoding a larger photo never blocks scrolling/animation. A free
-/// function (rather than a method on the non-`Sendable` `RemoteImagePhaseView`) so hopping
-/// executors doesn't require sending a non-`Sendable` `self` across the boundary.
+/// Decodes off the main actor so large images don't block scrolling.
 @concurrent
 private func decodeImage(from data: Data) async -> UIImage? {
     UIImage(data: data)
@@ -94,8 +88,7 @@ private extension RemoteImagePhaseView {
         case loading
         case loaded(Image)
         case failure
-        /// No `imageURL` was provided, a legitimate state, distinct from a fetch/decode
-        /// failure, so it renders the plain tinted rectangle rather than the "broken photo" icon.
+        /// No `imageURL`: renders a plain rectangle, not the failure icon.
         case empty
     }
 }

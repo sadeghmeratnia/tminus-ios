@@ -37,14 +37,8 @@ enum UIConstants {
     }
 
     enum Layout {
-        /// Shared by every list card's thumbnail (`MediaCardView`), previously duplicated as an
-        /// identical private constant in both `LaunchCardView` and `NewsCardView`.
         static let thumbnailSize: CGFloat = 84
-        /// Shared by every detail screen's hero image, previously duplicated as an identical
-        /// private constant in both `LaunchDetailView` and `NewsDetailView`.
         static let heroHeight: CGFloat = 220
-        /// Shared by every list card's title, previously duplicated identically; per-card
-        /// metadata line limits still vary by feature and stay local to each card view.
         static let titleLineLimit = 2
     }
 
@@ -54,46 +48,25 @@ enum UIConstants {
     }
 
     enum Icon {
-        /// SF Symbol for "no network", used wherever a screen shows a connectivity failure,
-        /// so every feature's error state reads as the same failure rather than a per-feature choice.
         static let networkError = "wifi.exclamationmark"
-        /// Retry affordance, identical everywhere a failed request offers a retry action.
         static let retry = "arrow.clockwise"
-        /// Date metadata, identical everywhere a card or detail screen shows a timestamp.
         static let calendar = "calendar"
-        /// Fallback for a thumbnail/hero image that failed to load or hasn't loaded yet.
         static let photoPlaceholder = "photo"
-        /// Local storage/bootstrap failure, distinct from `networkError`, since this means the
-        /// app couldn't start at all rather than a single request failing.
+        /// Local storage/bootstrap failure, distinct from `networkError`.
         static let storageError = "externaldrive.badge.exclamationmark"
-        /// `AppRootView`'s Launches tab icon.
         static let launchesTab = "airplane.departure"
-        /// `AppRootView`'s News tab icon.
         static let newsTab = "newspaper"
     }
 
     enum Color {
-        /// Non-fatal advisory tint (e.g. "showing saved results after a failed refresh"),
-        /// distinct from `.red`/system error tinting, which this app reserves for fatal states.
-        /// `.secondary`/`.primary` text colors are intentionally NOT tokenized here: they're
-        /// already the correct system-semantic abstraction, used identically across every screen.
+        /// Non-fatal advisory tint; red is reserved for fatal states.
         static let warning = SwiftUI.Color.orange
 
-        /// Semantic colors for a launch's status, single-sourced here (rather than living only
-        /// inside `StatusPill`) so any future screen that needs the same "go = green" mapping
-        /// (e.g. a dashboard summary) reuses it instead of redefining it.
+        /// Semantic colors for a launch's status.
         enum Status {
             static let go = SwiftUI.Color.green
             static let toBeDetermined = SwiftUI.Color.orange
-            /// A hand-tuned amber rather than the system `.yellow`, `StatusPill` uses this same
-            /// color for both the pill's text and its tinted background fill, and system yellow at
-            /// full opacity fails WCAG AA contrast as foreground text on a light background. Unlike
-            /// every other case in this enum, this one used to be a single fixed RGB literal,
-            /// unlike `.green`/`.orange`/`.red`/`.gray`, which are dynamic system colors, a literal
-            /// can't respond to Dark Mode or to Settings → Accessibility → Increase Contrast. Built
-            /// via `UIColor(dynamicProvider:)` instead, with a distinct dark-mode shade (brighter,
-            /// so it still reads as "caution" against a dark background instead of going muddy) and
-            /// a higher-contrast variant for both appearances.
+            /// Hand-tuned dynamic amber; system yellow fails contrast as text on light backgrounds.
             static let hold = SwiftUI.Color(UIColor { traits in
                 let highContrast = traits.accessibilityContrast == .high
                 switch traits.userInterfaceStyle {

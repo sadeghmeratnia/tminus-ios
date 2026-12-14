@@ -4,14 +4,11 @@
 //
 
 import Foundation
+import TMNetworking
 import Testing
 @testable import TMinus
 
-/// Exercises `CachedFetchCoordinator.fetch` directly against injected closures, both
-/// `LaunchRepository`/`NewsRepository` route through this shared helper, so a regression here
-/// would silently affect both features. Two branches specifically had no coverage anywhere in the
-/// suite before this file: the "confident empty result" `localHasFreshDataIgnoringFilter` path,
-/// and the persist-failure-is-swallowed-not-thrown path.
+/// Exercises `CachedFetchCoordinator.fetch` directly against injected closures.
 @Suite("CachedFetchCoordinator")
 struct CachedFetchCoordinatorTests {
     private struct Item: Sendable, Equatable {

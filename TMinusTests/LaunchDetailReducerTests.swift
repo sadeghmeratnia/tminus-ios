@@ -6,6 +6,7 @@
 //
 
 import Foundation
+import TMNetworking
 import Testing
 @testable import TMinus
 
@@ -76,8 +77,7 @@ enum LaunchDetailReducerTests {
     @Test("A response from a superseded generation is dropped")
     static func staleGenerationResponseIsDropped() {
         let launch = makeLaunch(id: "launch-1")
-        // Two loads have started (generation 2 is current); a response tagged for the
-        // first (generation 1) arrives late and must not clobber the newer in-flight load.
+        // A late response tagged generation 1 must not clobber the generation 2 load.
         let state = makeState(launch: nil, phase: .loading, generation: 2)
 
         let result = LaunchDetailReducer.reduce(
@@ -248,10 +248,7 @@ enum LaunchDetailReducerTests {
         #expect(result.effect == nil)
     }
 
-    // A main-load task that doesn't observe cancellation in time can still resolve after
-    // `cancelInFlightWork()` already reverted `phase` to `.idle`. Without `.cancelled` also
-    // bumping `loadGeneration`, that late response would pass `applyingLoadResponse`'s guard and
-    // resurrect stale state.
+    // A late response after cancellation must not resurrect stale state.
     @Test("Cancelling invalidates the load generation, so a late response is dropped")
     static func cancellingInvalidatesGenerationForLateResponse() {
         let (loadingState, generation) = makeState(launch: nil, phase: .idle, generation: 0).startingLoad()
@@ -274,8 +271,7 @@ enum LaunchDetailReducerTests {
         let idleState = makeState(launch: nil, phase: .idle, generation: 0)
         #expect(LaunchDetailReducer.reduce(state: idleState, action: .cancelled).state == idleState)
 
-        // `.refresh` never moves `phase` away from `.loaded`, a refresh cancelled mid-flight
-        // needs no phase change at all.
+        // `.refresh` never leaves `.loaded`, so a cancelled refresh changes no phase.
         let refreshingState = makeState(launch: launch, phase: .loaded, generation: 1)
         #expect(LaunchDetailReducer.reduce(state: refreshingState, action: .cancelled).state == refreshingState)
 

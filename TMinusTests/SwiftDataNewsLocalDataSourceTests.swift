@@ -35,9 +35,6 @@ struct SwiftDataNewsLocalDataSourceTests {
         #expect(fetched.first?.title == "Updated Title")
     }
 
-    // See `SwiftDataLaunchLocalDataSourceTests.saveCollapsesDuplicateIDWithinSameBatch`, this
-    // batch-mutation logic is copy-pasted between the two data sources, so a regression in one
-    // wouldn't be caught symmetrically without a matching test here.
     @Test("save collapses a duplicate id within the same batch into a single row")
     func saveCollapsesDuplicateIDWithinSameBatch() async throws {
         let dataSource = try Self.makeDataSource()
@@ -116,8 +113,6 @@ struct SwiftDataNewsLocalDataSourceTests {
         #expect(fetched.map(\.id) == ["1"])
     }
 
-    // See `SwiftDataLaunchLocalDataSourceTests.fetchUpcomingIncludesRowsWithinMaxAge`, only the
-    // negative-maxAge case (excluded above) had a News counterpart before this.
     @Test("a row within maxAge is included in results")
     func fetchArticlesIncludesRowsWithinMaxAge() async throws {
         let dataSource = try Self.makeDataSource()
@@ -147,7 +142,6 @@ struct SwiftDataNewsLocalDataSourceTests {
         #expect(fetched.map(\.id) == ["1"])
     }
 
-    // See `SwiftDataLaunchLocalDataSourceTests.fetchUpcomingSearchTextWithNoMatchesReturnsEmpty`.
     @Test("search text with no matches returns an empty result, not every row")
     func fetchArticlesSearchTextWithNoMatchesReturnsEmpty() async throws {
         let dataSource = try Self.makeDataSource()
@@ -206,8 +200,7 @@ struct SwiftDataNewsLocalDataSourceTests {
         let beforePrune = try await dataSource.fetchArticleDetail(id: "ancient", maxAge: nil)
         #expect(beforePrune != nil)
 
-        // Pruning runs every 25 `save` calls; the "ancient" save above was the 1st, so 24 more
-        // trigger it on the 25th.
+        // Pruning runs every 25 saves; 24 more after the first trigger it.
         for index in 0 ..< 24 {
             try await dataSource.save(Self.makeArticle(id: "filler-\(index)"), fetchedAt: .now)
         }
@@ -222,8 +215,7 @@ private extension SwiftDataNewsLocalDataSourceTests {
         let schema = Schema([NewsArticleLocalModel.self])
         let configuration = ModelConfiguration(schema: schema, isStoredInMemoryOnly: true)
         let container = try ModelContainer(for: schema, configurations: [configuration])
-        // See `SwiftDataLaunchLocalDataSourceTests.makeDataSource`, an isolated suite, not
-        // `.standard`, so the persisted `lastPruneDate` can't leak between test runs.
+        // Isolated suite so `lastPruneDate` doesn't leak between runs.
         let userDefaults = UserDefaults(suiteName: UUID().uuidString)!
         return SwiftDataNewsLocalDataSource(container: container, userDefaults: userDefaults)
     }

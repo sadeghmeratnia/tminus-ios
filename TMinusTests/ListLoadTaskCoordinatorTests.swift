@@ -8,12 +8,7 @@
 import Testing
 @testable import TMinus
 
-/// `TaskCoordinator` (aliased as `ListLoadTaskCoordinator`/`DetailLoadTaskCoordinator`) is the one
-/// piece of shared code behind every list/detail screen's cancel-on-supersede and
-/// cancel-on-deinit behaviour. Until now it was only exercised indirectly through ViewModel-level
-/// timing tests, a regression in the `id`-guarded slot-clearing race, the `cancels` cancellation
-/// itself, or the weak-owner capture would only have surfaced as a flaky, hard-to-diagnose
-/// ViewModel test failure rather than a direct one here.
+/// Covers cancel-on-supersede, cancel-on-deinit and slot clearing of `TaskCoordinator`.
 @Suite("TaskCoordinator")
 @MainActor
 struct ListLoadTaskCoordinatorTests {
@@ -26,10 +21,7 @@ struct ListLoadTaskCoordinatorTests {
         let started = StartSignal()
         let outcome = ValueBox<Bool?>(nil)
 
-        // `start`'s own returned `Task` is awaited directly (`await loadMoreTask.value`) rather
-        // than racing a blind `Task.sleep` against it, `.value` only resolves once the
-        // operation closure has actually finished running (cancelled or not, since it's cooperative
-        // and this closure doesn't throw), so there's no timing window to get unlucky in.
+        // Awaiting the returned task avoids a timing-based sleep.
         let loadMoreTask = coordinator.start(.loadMore, owner: owner) { _ in
             await started.markStarted()
             try? await Task.sleep(for: .milliseconds(30))
@@ -70,9 +62,7 @@ struct ListLoadTaskCoordinatorTests {
         let freshStarted = StartSignal()
         let freshOutcome = ValueBox<Bool?>(nil)
 
-        // `.loadMore` is started first and would normally be cancelled by `.fresh` anyway per
-        // `ListLoadKind.cancels`, starting `.fresh` first instead, so both entries are only
-        // still tracked because of `cancelAll()`, not because `.fresh`'s own start superseded it.
+        // Both entries are tracked only because of `cancelAll()`.
         let freshTask = coordinator.start(.fresh, owner: owner) { _ in
             await freshStarted.markStarted()
             try? await Task.sleep(for: .milliseconds(30))
@@ -94,8 +84,7 @@ struct ListLoadTaskCoordinatorTests {
 
         do {
             let owner = Owner()
-            // `start` captures `owner` weakly and resolves it only once the task actually runs,
-            // deallocating it here, before the task body ever gets scheduled, exercises that path.
+            // Deallocating the owner before the task runs exercises the weak capture.
             task = coordinator.start(.fresh, owner: owner) { _ in
                 await ran.set(true)
             }
@@ -108,10 +97,7 @@ struct ListLoadTaskCoordinatorTests {
 
 // MARK: - Test helpers
 
-/// Actor-isolated one-shot signal so a test can deterministically wait for a started `Task`'s
-/// operation closure to actually begin running before racing a second `start` against it,
-/// without this, "start A, then start B to supersede it" would be a flaky race against A's own
-/// `Task` even being scheduled yet.
+/// One-shot signal to wait until a started task's operation is running.
 private actor StartSignal {
     private var continuation: CheckedContinuation<Void, Never>?
     private var hasStarted = false

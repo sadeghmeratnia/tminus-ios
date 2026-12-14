@@ -7,8 +7,7 @@
 
 import SwiftUI
 
-/// Inline banner for a failed refresh that still has stale items on screen. Shared by any list
-/// screen instead of each feature reimplementing the same message + retry layout.
+/// Inline banner for a failed refresh while stale items remain.
 struct ListRefreshErrorBanner: View {
     let message: String
     let retryTitle: String

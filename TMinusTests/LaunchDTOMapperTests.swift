@@ -6,6 +6,7 @@
 //
 
 import Foundation
+import TMLocalization
 import Testing
 @testable import TMinus
 
@@ -81,12 +82,7 @@ enum LaunchDTOMapperTests {
 
     @Test("Handles an image URL with a stray, non-hex '%' without producing a mis-encoded or nil URL")
     static func handlesInvalidPercentEscapeInImageURL() throws {
-        // "%of" isn't a valid percent-escape (not followed by two hex digits), `mapImageURL`'s
-        // first attempt is a direct `URL(string:)` parse, and Foundation's URL parser treats a
-        // stray '%' like this as literal text rather than failing outright, so this exercises
-        // that first branch rather than the percent-encoding fallback. The one thing this asserts
-        // is that the raw '%' survives as part of a resolvable URL, never a nil (which would
-        // silently drop an otherwise-usable image) and never a doubled escape.
+        // A stray '%' is kept literally; the URL still resolves without double-escaping.
         let dto = try decodeLaunchDTO(json: """
         {
           "id": "launch-3b",

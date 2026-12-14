@@ -5,6 +5,7 @@
 //  Created by Sadegh on 18/08/2026.
 //
 
+import TMNetworking
 import Testing
 @testable import TMinus
 
@@ -18,19 +19,14 @@ struct PersistSequencerTests {
         #expect(await sequencer.shouldPersist(ticket: ticket))
     }
 
-    // The core scenario this exists for: an earlier-issued, slower fetch (e.g. an auto-triggered
-    // `.useCache` load) resolves *after* a later-issued, faster one (e.g. a user-initiated
-    // pull-to-refresh) has already persisted. The earlier fetch's write must be dropped rather
-    // than clobber the later one's fresher result.
+    // A slower earlier fetch resolving after a later one must not overwrite it.
     @Test("A later-issued fetch's persist blocks an earlier-issued fetch's late-arriving persist")
     func laterTicketBlocksEarlierLateArrival() async {
         let sequencer = PersistSequencer()
         let earlierTicket = await sequencer.startingFetch()
         let laterTicket = await sequencer.startingFetch()
 
-        // Later-issued fetch resolves and persists first (it's faster).
         #expect(await sequencer.shouldPersist(ticket: laterTicket))
-        // Earlier-issued fetch resolves after, its persist must be rejected.
         #expect(await sequencer.shouldPersist(ticket: earlierTicket) == false)
     }
 

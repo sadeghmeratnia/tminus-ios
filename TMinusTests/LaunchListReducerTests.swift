@@ -6,6 +6,7 @@
 //
 
 import Foundation
+import TMNetworking
 import Testing
 @testable import TMinus
 
@@ -119,10 +120,7 @@ enum LaunchListReducerTests {
         #expect(errorPresentation == .initial)
     }
 
-    // `ListScreenScaffold` surfaces the same retry button on `.empty` as on `.error` (see its
-    // doc comment), and `ListContentPhase.derive` maps `(phase: .loaded, items: [])` to `.empty`
-    //, a genuine zero-result search or empty list. Without this, `.retry` was a silent no-op
-    // from that exact state, leaving a visible, tappable button that did nothing.
+    // Retry from `.loaded` with no items restarts the load, as from `.error`.
     @Test("Retry restarts an initial load from a genuinely-empty loaded state")
     static func retryRestartsInitialLoadFromEmptyLoadedState() {
         let state = LaunchListState(mode: .upcoming, launches: [], searchText: "no matches", pagination: .initial, phase: .loaded)
@@ -266,8 +264,7 @@ enum LaunchListReducerTests {
             action: .loadResponse(
                 mode: .upcoming,
                 searchText: "",
-                // Even if a caller mistakenly passed a non-empty `previousLaunches` for an
-                // `.initial` load, `errorPresentation`, not this value, decides the outcome.
+                // `errorPresentation`, not a stray non-empty `previousLaunches`, decides the outcome.
                 previousLaunches: previousLaunches,
                 page: PagedResult(items: [], currentPage: 1),
                 kind: .fresh,
@@ -442,12 +439,7 @@ enum LaunchListReducerTests {
 
     @Test("A response for a superseded generation is dropped")
     static func staleGenerationResponseIsDropped() {
-        // Two overlapping refreshes (e.g. rapid pull-to-refresh) share the same mode/search
-        // text, so only the generation guard, not those checks, can tell them apart. The
-        // reducer's own `.refresh` guard now blocks a second refresh while one is in flight, so
-        // this drives the state transition directly via `startingRefresh()` (the same call the
-        // reducer itself makes) to exercise the generation guard in isolation, independent of
-        // that reducer-level idempotency check.
+        // Drives `startingRefresh()` directly to test the generation guard past the reducer's refresh guard.
         let loadedState = LaunchListState(
             mode: .upcoming,
             launches: [makeLaunch(id: "existing")],
@@ -521,11 +513,7 @@ enum LaunchListReducerTests {
         #expect(result.effect == nil)
     }
 
-    // A task that doesn't observe cancellation in time (e.g. coalesced onto another caller's
-    // in-flight `.useCache` fetch, per `InFlightRequestStore`) can still resolve and call
-    // `send(.loadResponse(...))` after `cancelInFlightWork()` already reverted `phase`. Without
-    // `.cancelled` also bumping the generation, that late response would pass
-    // `applyingLoadResponse`'s guard and resurrect state the reducer already moved past.
+    // A late response after cancellation must not resurrect stale state.
     @Test("Cancelling an in-flight load invalidates its generation, so a late response is dropped")
     static func cancellingInvalidatesGenerationForLateResponse() {
         let (loadingState, generation) = LaunchListState(
